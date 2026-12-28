@@ -57,23 +57,26 @@ class GratitudeService extends ChangeNotifier {
     }
   }
 
-  void addEntry(String content, {List<String> imagePaths = const []}) async {
+  Future<void> addEntry(
+    String content, {
+    List<String> imagePaths = const [],
+  }) async {
     final now = DateTime.now();
     final dateStr = '${now.day}/${now.month}/${now.year}';
 
     // Check if we already have an entry for today and update it, or add new
-    int index = _entries.indexWhere((e) => e.date == dateStr);
+    final index = _entries.indexWhere((e) => e.date == dateStr);
     if (index != -1) {
       _entries[index] = GratitudeEntry(
         date: dateStr,
         content: content,
-        imagePaths: imagePaths,
+        imagePaths: List<String>.from(imagePaths),
       );
     } else {
       _entries.add(GratitudeEntry(
         date: dateStr,
         content: content,
-        imagePaths: imagePaths,
+        imagePaths: List<String>.from(imagePaths),
       ));
     }
 
@@ -91,7 +94,38 @@ class GratitudeService extends ChangeNotifier {
     }
   }
 
-  void deleteEntry(String dateStr) async {
+  static bool isToday(String dateStr) {
+    final now = DateTime.now();
+    return dateStr == '${now.day}/${now.month}/${now.year}';
+  }
+
+  static String formatArabicDate(String rawDate) {
+    final parts = rawDate.split('/');
+    if (parts.length != 3) return rawDate;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null || month < 1 || month > 12) {
+      return rawDate;
+    }
+    const months = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    return '$day ${months[month - 1]} $year';
+  }
+
+  Future<void> deleteEntry(String dateStr) async {
     _entries.removeWhere((e) => e.date == dateStr);
     notifyListeners();
     await _saveToStorage();

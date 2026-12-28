@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -73,7 +74,9 @@ class ProgressService extends ChangeNotifier {
         for (final s in savedLogs) {
           try {
             _dhikrLogs.add(DhikrLogEntry.fromJson(json.decode(s) as Map<String, dynamic>));
-          } catch (_) {}
+          } catch (e) {
+            if (kDebugMode) debugPrint('ProgressService log parse error: $e');
+          }
         }
       }
 

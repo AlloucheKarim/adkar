@@ -323,6 +323,8 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
                     return _DhikrCard(
                       key: ValueKey(dhikr.id),
                       dhikr: dhikr,
+                      dhikrList: visibleAdhkars,
+                      dhikrIndex: index,
                       category: widget.category,
                       onCompleted: () => _handleCompleted(dhikr.id),
                       fontSizeMultiplier: fontSizeMultiplier,
@@ -379,6 +381,8 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
 
 class _DhikrCard extends StatefulWidget {
   final Dhikr dhikr;
+  final List<Dhikr> dhikrList;
+  final int dhikrIndex;
   final DhikrCategory category;
   final VoidCallback onCompleted;
   final double fontSizeMultiplier;
@@ -387,6 +391,8 @@ class _DhikrCard extends StatefulWidget {
   const _DhikrCard({
     super.key,
     required this.dhikr,
+    required this.dhikrList,
+    required this.dhikrIndex,
     required this.category,
     required this.onCompleted,
     required this.fontSizeMultiplier,
@@ -473,30 +479,51 @@ class _DhikrCardState extends State<_DhikrCard> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        image: DecorationImage(
-          image: AssetImage(
-            widget.isNightMode
-                ? 'assets/images/dhikr_frame_night.png'
-                : 'assets/images/dhikr_frame_day.png',
-          ),
-          fit: BoxFit.fill,
+        color: widget.isNightMode
+            ? const Color(0xFF2B1A19).withValues(alpha: 0.56)
+            : const Color(0xFFFCF7F4).withValues(alpha: 0.84),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: widget.isNightMode
+              ? const Color(0xFFE6C98A).withValues(alpha: 0.65)
+              : const Color(0xFFC9A66B).withValues(alpha: 0.78),
+          width: 1.2,
         ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: InkWell(
-        onTap: isCompleted ? null : _decrementCount,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            15 * widget.fontSizeMultiplier,
-            35 * widget.fontSizeMultiplier,
-            15 * widget.fontSizeMultiplier,
-            25 * widget.fontSizeMultiplier,
+        boxShadow: [
+          BoxShadow(
+            color: widget.isNightMode
+                ? Colors.black.withValues(alpha: 0.25)
+                : const Color(0xFFC09D63).withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: widget.isNightMode
+                ? const Color(0xFFE6C98A).withValues(alpha: 0.24)
+                : const Color(0xFFE6C98A).withValues(alpha: 0.48),
+            width: 0.8,
+          ),
+        ),
+        child: InkWell(
+          onTap: isCompleted ? null : _decrementCount,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              18 * widget.fontSizeMultiplier,
+              24 * widget.fontSizeMultiplier,
+              18 * widget.fontSizeMultiplier,
+              22 * widget.fontSizeMultiplier,
+            ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -534,39 +561,50 @@ class _DhikrCardState extends State<_DhikrCard> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   InkWell(
+                    borderRadius: BorderRadius.circular(14),
                     onTap: () {
                       Navigator.push(
                         context,
                         BookPageRoute(
-                          page: DhikrDetailScreen(dhikr: widget.dhikr),
+                          page: DhikrDetailScreen(
+                            dhikr: widget.dhikr,
+                            dhikrList: widget.dhikrList,
+                            initialIndex: widget.dhikrIndex,
+                          ),
                         ),
                       );
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(color: accentColor, width: 1),
-                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.78),
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'فضل الذكر',
-                            style: AppTypography.arabic(fontSize: 11).copyWith(
+                            style: AppTypography.arabic(fontSize: 11.5).copyWith(
                               color: widget.isNightMode
                                   ? accentColor
-                                  : const Color(0xFF8D6E63),
+                                  : const Color(0xFF7D5F57),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Image.asset(
-                            'assets/images/book_details.png',
-                            width: 24,
-                            height: 24,
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.auto_stories_outlined,
+                            size: 16,
+                            color: widget.isNightMode
+                                ? accentColor
+                                : const Color(0xFFA0793C),
                           ),
                         ],
                       ),
@@ -609,32 +647,39 @@ class _DhikrCardState extends State<_DhikrCard> {
                         ),
                   const SizedBox(width: 12),
                   InkWell(
+                    borderRadius: BorderRadius.circular(14),
                     onTap: _toggleLanguage,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(color: accentColor, width: 1),
-                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accentColor.withValues(alpha: 0.78),
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'ترجمة',
-                            style: AppTypography.arabic(fontSize: 11).copyWith(
+                            style: AppTypography.arabic(fontSize: 11.5).copyWith(
                               color: widget.isNightMode
                                   ? accentColor
-                                  : const Color(0xFF8D6E63),
+                                  : const Color(0xFF7D5F57),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Image.asset(
-                            'assets/images/translate_v2.png',
-                            width: 24,
-                            height: 24,
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.translate_rounded,
+                            size: 16,
+                            color: widget.isNightMode
+                                ? accentColor
+                                : const Color(0xFFA0793C),
                           ),
                         ],
                       ),
@@ -645,6 +690,7 @@ class _DhikrCardState extends State<_DhikrCard> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

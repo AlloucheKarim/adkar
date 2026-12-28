@@ -4,6 +4,7 @@ import 'package:adhan/adhan.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hijri/hijri_calendar.dart';
+import 'notification_service.dart';
 class PrayerService extends ChangeNotifier {
   static final PrayerService _instance = PrayerService._internal();
   factory PrayerService() => _instance;
@@ -93,10 +94,28 @@ class PrayerService extends ChangeNotifier {
     final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60);
 
-    if (hours > 0) {
-      return '$hours سَاعَة $minutes دَقِيقَة';
+    final hourLabel = hours == 1
+        ? 'سَاعَةٍ'
+        : hours == 2
+            ? 'سَاعَتَيْنِ'
+            : (hours >= 3 && hours <= 10)
+                ? '$hours سَاعَاتٍ'
+                : '$hours سَاعَةً';
+    final minLabel = minutes == 1
+        ? 'دَقِيقَةٍ'
+        : minutes == 2
+            ? 'دَقِيقَتَيْنِ'
+            : (minutes >= 3 && minutes <= 10)
+                ? '$minutes دَقَائِقَ'
+                : '$minutes دَقِيقَةً';
+
+    if (hours > 0 && minutes > 0) {
+      return '$hourLabel وَ $minLabel';
     }
-    return '$minutes دَقِيقَة';
+    if (hours > 0) {
+      return hourLabel;
+    }
+    return minLabel;
   }
 
   // Initialize service
@@ -161,6 +180,7 @@ class PrayerService extends ChangeNotifier {
 
       // Calculate prayer times
       _calculatePrayerTimes(_position!.latitude, _position!.longitude);
+      NotificationService().reschedulePrayerNotifications();
     } catch (e) {
       _errorMessage = 'تَعَذَّرَ الْحُصُولُ عَلَى الْمَوْقِعِ';
       debugPrint('Prayer times error: $e');

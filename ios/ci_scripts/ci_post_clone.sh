@@ -40,6 +40,11 @@ flutter pub get
 
 # 4. Generate iOS Ephemeral & Swift Package Files
 echo "===== 4. Generate iOS Ephemeral & Swift Package Files ====="
-flutter build ios --release --no-codesign
+QURAN_PROXY_URL="${QURAN_PROXY_BASE_URL:-https://adhkar-elmuslima-quran-proxy.abdelkarimallouche.workers.dev}"
+DART_DEFINES=(--dart-define="QURAN_PROXY_BASE_URL=$QURAN_PROXY_URL")
+if [ -n "$QURAN_PROXY_APP_KEY" ]; then
+    DART_DEFINES+=(--dart-define="QURAN_PROXY_APP_KEY=$QURAN_PROXY_APP_KEY")
+fi
+flutter build ios --release --no-codesign "${DART_DEFINES[@]}"
 
 echo "===== Xcode Cloud Post-Clone Setup Complete ====="

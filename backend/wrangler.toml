@@ -1,0 +1,27 @@
+name = "adhkar-elmuslima-quran-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[vars]
+# "prelive" pour les tests (sourates 1-2 selon QF), "production" en live
+QF_ENV = "production"
+# Scopes OAuth2 exactement conformes à ceux accordés dans Quran Foundation Developer Console.
+# Pour les nouvelles applications server/backend, privilégier les scopes granulaires :
+QF_SCOPES = "content.quran.read content.translations.read content.tafsirs.read content.audio.read content.metadata.read content.sync.read"
+# Origines autorisées (séparées par virgule) pour les appels navigateur.
+# Uniquement localhost:5000 pour les tests locaux Chrome (les sites tiers restent bloqués ; le mobile n'utilise pas CORS).
+ALLOWED_ORIGINS = "http://localhost:5000,http://127.0.0.1:5000"
+# Limite de requêtes par IP et par minute
+RATE_LIMIT_PER_MINUTE = "120"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Secrets à définir via CLI (NE JAMAIS écrire leurs valeurs ici ni dans Git) :
+#   wrangler secret put QF_CLIENT_ID
+#   wrangler secret put QF_CLIENT_SECRET
+# Optionnel : clé applicative légère pour limiter l'accès public au proxy
+#   wrangler secret put APP_PROXY_KEY
