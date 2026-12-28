@@ -14,14 +14,58 @@ class EmotionDetailScreen extends StatelessWidget {
 
   const EmotionDetailScreen({
     super.key,
-    required emotionTag,
-    required emotionLabel,
-  }) : emotionTag = emotionTag,
-       emotionLabel = emotionLabel;
+    required this.emotionTag,
+    required this.emotionLabel,
+  });
+
+  static const Map<String, ({String verse, String ref, String comfort})>
+      _welcomeByEmotion = {
+    'sad': (
+      verse: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
+      ref: 'سُورَةُ الشَّرْحِ: 5',
+      comfort: 'لَا بَأْسَ يَا غَالِيَةُ، لِكُلِّ ضِيقٍ فَرَجٌ قَرِيبٌ بِإِذْنِ اللَّهِ.',
+    ),
+    'anxious': (
+      verse: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+      ref: 'سُورَةُ الرَّعْدِ: 28',
+      comfort: 'خُذِي نَفَسًا هَادِئًا، وَدَعِي طُمَأْنِينَةَ الذِّكْرِ تَنْسَكِبُ عَلَى قَلْبِكِ.',
+    ),
+    'tired': (
+      verse: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
+      ref: 'سُورَةُ الْبَقَرَةِ: 286',
+      comfort: 'ارْفُقِي بِنَفْسِكِ؛ فَتَعَبُكِ مَأْجُورٌ وَرَحْمَةُ اللَّهِ أَوْسَعُ مِنْ طَاقَتِكِ.',
+    ),
+    'happy': (
+      verse: 'لَئِنْ شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+      ref: 'سُورَةُ إِبْرَاهِيمَ: 7',
+      comfort: 'هَنِيئًا لِقَلْبِكِ؛ حَصِّنِي فَرْحَتَكِ بِالْحَمْدِ وَالشُّكْرِ لِتَدُومَ بَرَكَتُهَا.',
+    ),
+    'angry': (
+      verse: 'وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ',
+      ref: 'سُورَةُ آلِ عِمْرَانَ: 134',
+      comfort: 'الْهُدُوءُ فِي هَذِهِ اللَّحْظَةِ قُوَّةٌ عَظِيمَةٌ وَسَلَامٌ لِقَلْبِكِ.',
+    ),
+    'lost': (
+      verse: 'وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا',
+      ref: 'سُورَةُ الطَّلَاقِ: 2',
+      comfort: 'حَيْرَتُكِ لَنْ تَطُولَ؛ مَنِ اسْتَعَانَتْ بِاللَّهِ أَنَارَ لَهَا دَرْبَهَا.',
+    ),
+    'lonely': (
+      verse: 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنْتُمْ',
+      ref: 'سُورَةُ الْحَدِيدِ: 4',
+      comfort: 'لَسْتِ وَحْدَكِ أَبَدًا؛ أُنْسُ اللَّهِ وَقُرْبُهُ أَقْرَبُ إِلَيْكِ مِمَّا تَتَصَوَّرِينَ.',
+    ),
+    'regret': (
+      verse: 'لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا',
+      ref: 'سُورَةُ الزُّمَرِ: 53',
+      comfort: 'نَدَمُكِ الصَّادِقُ بِدَايَةُ رَحْمَةٍ، وَبَابُ التَّوْبَةِ مَفْتُوحٌ دَائِمًا.',
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final adhkars = DhikrRepository.getByEmotion(emotionTag);
+    final welcome = _welcomeByEmotion[emotionTag];
 
     return ListenableBuilder(
       listenable: ThemeService(),
@@ -47,10 +91,23 @@ class EmotionDetailScreen extends StatelessWidget {
           body: SafeArea(
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              itemCount: adhkars.length,
-              itemBuilder: (context, index) {
+              itemCount: adhkars.length + (welcome != null ? 1 : 0),
+              itemBuilder: (context, rawIndex) {
+                if (welcome != null && rawIndex == 0) {
+                  return _EmotionWelcomeBanner(
+                    verse: welcome.verse,
+                    verseRef: welcome.ref,
+                    comfort: welcome.comfort,
+                    isNightMode: isNightMode,
+                  );
+                }
+                final index = welcome != null ? rawIndex - 1 : rawIndex;
                 final dhikr = adhkars[index];
-                return _DuaCard(dhikr: dhikr);
+                return _DuaCard(
+                  dhikr: dhikr,
+                  dhikrList: adhkars,
+                  dhikrIndex: index,
+                );
               },
             ),
           ),
@@ -60,12 +117,101 @@ class EmotionDetailScreen extends StatelessWidget {
   }
 }
 
+class _EmotionWelcomeBanner extends StatelessWidget {
+  final String verse;
+  final String verseRef;
+  final String comfort;
+  final bool isNightMode;
+
+  const _EmotionWelcomeBanner({
+    required this.verse,
+    required this.verseRef,
+    required this.comfort,
+    required this.isNightMode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = isNightMode
+        ? const Color(0xFFF6EFE6)
+        : const Color(0xFF4D342E);
+    final deepGold = isNightMode
+        ? const Color(0xFFE6C98A)
+        : const Color(0xFFA0793C);
+    final secondaryColor = isNightMode
+        ? const Color(0xFFD8C7B6)
+        : const Color(0xFF7D5F57);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: isNightMode
+            ? const Color(0xFF3A2424).withValues(alpha: 0.56)
+            : const Color(0xFFFDF2F4).withValues(alpha: 0.90),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: const Color(0xFFE6C98A).withValues(
+            alpha: isNightMode ? 0.54 : 0.72,
+          ),
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '﴿ $verse ﴾',
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            style: AppTypography.scheherazade(
+              fontSize: 22,
+              color: primaryColor,
+            ).copyWith(height: 1.75),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            verseRef,
+            textAlign: TextAlign.center,
+            style: AppTypography.uiBody(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: deepGold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: 48,
+            height: 0.8,
+            color: const Color(0xFFE6C98A).withValues(alpha: 0.55),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            comfort.preventOrphan(),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            style: AppTypography.arabic(fontSize: 15).copyWith(
+              color: secondaryColor,
+              height: 1.6,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 enum LanguageMode { arabic, english, french, phonetic }
 
 class _DuaCard extends StatefulWidget {
   final Dhikr dhikr;
+  final List<Dhikr> dhikrList;
+  final int dhikrIndex;
 
-  const _DuaCard({required this.dhikr});
+  const _DuaCard({
+    required this.dhikr,
+    required this.dhikrList,
+    required this.dhikrIndex,
+  });
 
   @override
   State<_DuaCard> createState() => _DuaCardState();
@@ -117,19 +263,39 @@ class _DuaCardState extends State<_DuaCard> {
 
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(
-                isNightMode
-                    ? 'assets/images/dhikr_frame_night.png'
-                    : 'assets/images/dhikr_frame_day.png',
-              ),
-              fit: BoxFit.fill,
-            ),
+            color: isNightMode
+                ? const Color(0xFF2B1A19).withValues(alpha: 0.56)
+                : const Color(0xFFFCF7F4).withValues(alpha: 0.84),
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isNightMode
+                  ? const Color(0xFFE6C98A).withValues(alpha: 0.65)
+                  : const Color(0xFFC9A66B).withValues(alpha: 0.78),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isNightMode
+                    ? Colors.black.withValues(alpha: 0.25)
+                    : const Color(0xFFC09D63).withValues(alpha: 0.14),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(25, 50, 25, 30),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isNightMode
+                    ? const Color(0xFFE6C98A).withValues(alpha: 0.24)
+                    : const Color(0xFFE6C98A).withValues(alpha: 0.48),
+                width: 0.8,
+              ),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -162,7 +328,11 @@ class _DuaCardState extends State<_DuaCard> {
                         Navigator.push(
                           context,
                           BookPageRoute(
-                            page: DhikrDetailScreen(dhikr: widget.dhikr),
+                            page: DhikrDetailScreen(
+                              dhikr: widget.dhikr,
+                              dhikrList: widget.dhikrList,
+                              initialIndex: widget.dhikrIndex,
+                            ),
                           ),
                         );
                       },
@@ -172,8 +342,11 @@ class _DuaCardState extends State<_DuaCard> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          border: Border.all(color: accentColor, width: 1.2),
-                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.78),
+                            width: 1.1,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -184,15 +357,17 @@ class _DuaCardState extends State<_DuaCard> {
                                   .copyWith(
                                     color: isNightMode
                                         ? accentColor
-                                        : const Color(0xFF8D6E63),
+                                        : const Color(0xFF7D5F57),
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
-                            const SizedBox(width: 8),
-                            Image.asset(
-                              'assets/images/book_details.png',
-                              width: 22,
-                              height: 22,
+                            const SizedBox(width: 7),
+                            Icon(
+                              Icons.auto_stories_outlined,
+                              size: 16,
+                              color: isNightMode
+                                  ? accentColor
+                                  : const Color(0xFFA0793C),
                             ),
                           ],
                         ),
@@ -210,8 +385,11 @@ class _DuaCardState extends State<_DuaCard> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          border: Border.all(color: accentColor, width: 1.2),
-                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.78),
+                            width: 1.1,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -222,15 +400,17 @@ class _DuaCardState extends State<_DuaCard> {
                                   .copyWith(
                                     color: isNightMode
                                         ? accentColor
-                                        : const Color(0xFF8D6E63),
+                                        : const Color(0xFF7D5F57),
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
-                            const SizedBox(width: 8),
-                            Image.asset(
-                              'assets/images/translate_v2.png',
-                              width: 22,
-                              height: 22,
+                            const SizedBox(width: 7),
+                            Icon(
+                              Icons.translate_rounded,
+                              size: 16,
+                              color: isNightMode
+                                  ? accentColor
+                                  : const Color(0xFFA0793C),
                             ),
                           ],
                         ),

@@ -4,6 +4,10 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -28,16 +32,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>نحتاج للوصول إلى موقعكِ لتحديد مواعيد الصلاة بدقة بناءً على منطقتكِ الجغرافية.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>نحتاج للوصول إلى موقعكِ لتحديد مواعيد الصلاة بدقة بناءً على منطقتكِ الجغرافية.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>نحتاج للوصول إلى مكتبة الصور لإضافة صور في ركن الامتنان.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>نحتاج للوصول إلى الكاميرا لالتقاط صور في ركن الامتنان.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>نحتاج للوصول إلى المايكروفون عند تسجيل الفيديو في التطبيق.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

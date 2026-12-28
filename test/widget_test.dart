@@ -1,13 +1,16 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:adhkars_app/core/theme_service.dart';
 import 'package:adhkars_app/main.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Home screen smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const AdhkarsApp());
+  setUpAll(() {
+    ThemeService();
+  });
 
-    // Verify that our home screen shows 'Adhkars' text.
-    expect(find.text('Adhkars'), findsOneWidget);
-    expect(find.text('Adhkār du Matin'), findsOneWidget);
+  testWidgets('App splash smoke test', (WidgetTester tester) async {
+    await tester.pumpWidget(const AdhkarsApp());
+    expect(find.text('رُفْقَةٌ هَادِئَةٌ لِلْقَلْبِ'), findsOneWidget);
+    // Advance past the splash navigation timer so no pending timer remains.
+    await tester.pump(const Duration(seconds: 3));
   });
 }

@@ -22,7 +22,9 @@ class PrayerIndicator extends StatelessWidget {
         final primaryColor = isNightMode
             ? const Color(0xFFF5F5DC)
             : const Color(0xFF5D4037);
-        const accentColor = Color(0xFFE6C98A);
+        final accentColor = isNightMode
+            ? const Color(0xFFE6C98A)
+            : const Color(0xFF9F7534);
 
         // Don't show if no data and not loading
         if (!prayerService.hasData &&
@@ -54,9 +56,11 @@ class PrayerIndicator extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.access_time_rounded,
-                  size: 18,
+                Icon(
+                  isNightMode
+                      ? Icons.nights_stay_outlined
+                      : Icons.access_time_rounded,
+                  size: 16,
                   color: accentColor,
                 ),
                 const SizedBox(width: 8),
@@ -85,12 +89,14 @@ class PrayerIndicator extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const WidgetSpan(child: SizedBox(width: 6)),
                         TextSpan(
-                          text: ' بَعْد '.preventOrphan(),
+                          text: 'بَعْدَ'.preventOrphan(),
                           style: AppTypography.arabic(
-                            fontSize: 14,
+                            fontSize: 13.5,
                           ).copyWith(color: primaryColor),
                         ),
+                        const WidgetSpan(child: SizedBox(width: 7)),
                         TextSpan(
                           text: prayerService.formattedTimeUntilNextPrayer,
                           style: AppTypography.arabic(fontSize: 14).copyWith(

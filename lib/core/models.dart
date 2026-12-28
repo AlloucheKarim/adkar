@@ -22,6 +22,8 @@ class Dhikr {
   final String virtue; // Replaces whyToRecite and benefit
   final String sourceText;
   final String sourceRef;
+  final String? practiceTip; // «كَيْفَ تَعِيشِينَهُ؟» (جملة عملية مختصرة)
+  final bool practiceIsSunnah; // true = «مِنَ السُّنَّةِ», false = «تَوْجِيهٌ لِقَلْبِكِ»
   final int repetitions; // عدد مرات التكرار
   final bool isEssential; // For "Mokhtassara" mode
 
@@ -36,6 +38,8 @@ class Dhikr {
     required this.virtue,
     required this.sourceText,
     required this.sourceRef,
+    this.practiceTip,
+    this.practiceIsSunnah = false,
     this.repetitions = 1,
     this.isEssential = false,
   });

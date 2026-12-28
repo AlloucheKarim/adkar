@@ -65,6 +65,18 @@ class AppTypography {
     color: color ?? AppColors.textPrimary,
   );
 
+  static TextStyle uthmanicHafs({
+    Color? color,
+    double fontSize = 22,
+    FontWeight? fontWeight,
+  }) => TextStyle(
+    fontFamily: 'UthmanicHafs',
+    fontSize: fontSize,
+    fontWeight: fontWeight ?? FontWeight.normal,
+    color: color ?? AppColors.textPrimary,
+    height: 1.35,
+  );
+
   static TextStyle scheherazade({
     Color? color,
     double fontSize = 20,
