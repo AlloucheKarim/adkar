@@ -26,6 +26,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
   final List<String> _imagePaths = [];
   late final AnimationController _entryController;
   bool _isSaving = false;
+  bool _isWritingMode = false;
 
   static const int maxPhotos = 3;
 
@@ -61,10 +62,40 @@ class _GratitudeScreenState extends State<GratitudeScreen>
       _imagePaths.addAll(todaysEntry.imagePaths);
     }
     _controller.addListener(_onTextChanged);
+    _focusNode.addListener(_onFocusChanged);
     _entryController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
     )..forward();
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    if (_focusNode.hasFocus && !_isWritingMode) {
+      setState(() => _isWritingMode = true);
+    }
+  }
+
+  Future<void> _saveAndExitWritingMode() async {
+    if (_isSaving) return;
+    final trimmed = _controller.text.trim();
+    final hasContent = trimmed.isNotEmpty || _imagePaths.isNotEmpty;
+    _focusNode.unfocus();
+    setState(() => _isWritingMode = false);
+    if (hasContent) {
+      setState(() => _isSaving = true);
+      try {
+        await GratitudeService().addEntry(
+          trimmed,
+          imagePaths: List<String>.from(_imagePaths),
+        );
+        if (mounted) {
+          _showMessage('تَمَّ حِفْظُ خَاطِرَتِكِ بِنَجَاحٍ');
+        }
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
+      }
+    }
   }
 
   void _onTextChanged() {
@@ -73,6 +104,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
     _focusNode.dispose();
@@ -339,7 +371,14 @@ class _GratitudeScreenState extends State<GratitudeScreen>
         final entriesCount = GratitudeService().entries.length;
         final hasSavedToday = GratitudeService().getTodaysEntry() != null;
 
-        return ScaffoldWithBackground(
+        return PopScope(
+          canPop: !_isWritingMode,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _isWritingMode) {
+              _saveAndExitWritingMode();
+            }
+          },
+          child: ScaffoldWithBackground(
           appBar: AppBar(
             title: Text(
               'رُكْنُ الِامْتِنَانِ',
@@ -350,21 +389,28 @@ class _GratitudeScreenState extends State<GratitudeScreen>
             backgroundColor: Colors.transparent,
             elevation: 0,
             centerTitle: true,
-            leading: BackButton(color: primaryColor),
+            leading: _isWritingMode
+                ? IconButton(
+                    icon: Icon(Icons.arrow_back_rounded, color: primaryColor),
+                    tooltip: 'حفظ والعودة',
+                    onPressed: _saveAndExitWritingMode,
+                  )
+                : BackButton(color: primaryColor),
             actions: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: _CircularHistoryButton(
-                    count: entriesCount,
-                    isNightMode: isNightMode,
-                    onTap: () => Navigator.push(
-                      context,
-                      BookPageRoute(page: const GratitudeHistoryScreen()),
+              if (!_isWritingMode)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                    child: _CircularHistoryButton(
+                      count: entriesCount,
+                      isNightMode: isNightMode,
+                      onTap: () => Navigator.push(
+                        context,
+                        BookPageRoute(page: const GratitudeHistoryScreen()),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
           body: SafeArea(
@@ -372,9 +418,15 @@ class _GratitudeScreenState extends State<GratitudeScreen>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    _isWritingMode ? 4 : 2,
+                    18,
+                    _isWritingMode ? 10 : 16,
+                  ),
                   child: Column(
                     children: [
+                      if (!_isWritingMode) ...[
                       // الفاصل الذهبي والآية الكريمة
                       _staggered(
                         0,
@@ -435,6 +487,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
+                      ],
 
                       // بطاقة دفتر الامتنان (الورقة الفاخرة ذات الإطار الذهبي والزهور الرقيقة)
                       Expanded(
@@ -447,6 +500,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (!_isWritingMode) ...[
                                 // شريط التاريخ وحالة خاطرة اليوم
                                 Row(
                                   textDirection: TextDirection.rtl,
@@ -557,6 +611,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                   color: goldOuter.withValues(alpha: 0.32),
                                 ),
                                 const SizedBox(height: 6),
+                                ],
 
                                 // منطقة الكتابة الطبيعية (RTL)
                                 Expanded(
@@ -600,7 +655,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                 ),
 
                                 // معاينة الصور بأسلوب بولارويد دافئ
-                                if (_imagePaths.isNotEmpty) ...[
+                                if (!_isWritingMode && _imagePaths.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   SizedBox(
                                     height: 98,
@@ -619,6 +674,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                   ),
                                 ],
 
+                                if (!_isWritingMode) ...[
                                 // شريط سفلي هادئ داخل الورقة (عدد الكلمات والصور)
                                 Container(
                                   height: 0.7,
@@ -657,6 +713,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                     ),
                                   ],
                                 ),
+                                ],
                               ],
                             ),
                           ),
@@ -686,6 +743,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                           ),
                         ),
                       ),
+                      if (!_isWritingMode) ...[
                       const SizedBox(height: 12),
 
                       // أزرار الإجراءات السفلية (متوازنة وعالية التباين)
@@ -812,11 +870,13 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                           ),
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
+          ),
           ),
         );
       },

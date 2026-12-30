@@ -159,17 +159,17 @@ class _NotificationsSettingsScreenState
   Future<void> _sendPreview() async {
     if (kIsWeb) {
       _showSnack(
-        'نَسِيمُ طُمَأْنِينَةٍ لِقَلْبِكِ 🌸 — هَكَذَا سَتَصِلُكِ التَّذْكِيرَاتُ اللَّطِيفَةُ عَلَى الْهَاتِفِ.',
+        'نسيم طمأنينة لقلبك 🌸 — هكذا ستصلك التذكيرات اللطيفة على الهاتف.',
       );
       return;
     }
     final sent = await NotificationService().sendTestNotification();
     if (!mounted) return;
     if (sent) {
-      _showSnack('تَمَّ إِرْسَالُ تَنْبِيهٍ تَجْرِيبِيٍّ لَطِيفٍ ✨');
+      _showSnack('تم إرسال تنبيه تجريبي لطيف ✨');
     } else {
       _showSnack(
-        'يُرْجَى السَّمَاحُ بِالْإِشْعَارَاتِ أَوَّلًا',
+        'يرجى السماح بالإشعارات أولا',
         isWarning: true,
       );
     }
@@ -300,48 +300,50 @@ class _NotificationsSettingsScreenState
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 14),
-                                    SizedBox(
-                                      width: double.infinity,
-                                      height: 42,
-                                      child: OutlinedButton.icon(
-                                        onPressed: _sendPreview,
-                                        icon: Icon(
-                                          Icons.auto_awesome_outlined,
-                                          size: 17,
-                                          color: isNightMode
-                                              ? const Color(0xFFE6C98A)
-                                              : const Color(0xFF8B652E),
-                                        ),
-                                        label: Text(
-                                          'تَجْرِبَةُ تَنْبِيهٍ لَطِيفٍ',
-                                          style: AppTypography.uiBody(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w600,
+                                    if (kDebugMode) ...[
+                                      const SizedBox(height: 14),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        height: 42,
+                                        child: OutlinedButton.icon(
+                                          onPressed: _sendPreview,
+                                          icon: Icon(
+                                            Icons.auto_awesome_outlined,
+                                            size: 17,
                                             color: isNightMode
                                                 ? const Color(0xFFE6C98A)
-                                                : const Color(0xFF7A5626),
+                                                : const Color(0xFF8B652E),
                                           ),
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          backgroundColor: isNightMode
-                                              ? const Color(0xFFE6C98A)
-                                                  .withValues(alpha: 0.08)
-                                              : const Color(0xFFF9F1E4)
-                                                  .withValues(alpha: 0.72),
-                                          side: BorderSide(
-                                            color: goldOuter.withValues(
-                                              alpha: 0.70,
+                                          label: Text(
+                                            'تَجْرِبَةُ تَنْبِيهٍ لَطِيفٍ',
+                                            style: AppTypography.uiBody(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: isNightMode
+                                                  ? const Color(0xFFE6C98A)
+                                                  : const Color(0xFF7A5626),
                                             ),
-                                            width: 1.0,
                                           ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(18),
+                                          style: OutlinedButton.styleFrom(
+                                            backgroundColor: isNightMode
+                                                ? const Color(0xFFE6C98A)
+                                                    .withValues(alpha: 0.08)
+                                                : const Color(0xFFF9F1E4)
+                                                    .withValues(alpha: 0.72),
+                                            side: BorderSide(
+                                              color: goldOuter.withValues(
+                                                alpha: 0.70,
+                                              ),
+                                              width: 1.0,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(18),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
                               ),

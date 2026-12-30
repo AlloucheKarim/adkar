@@ -8,7 +8,6 @@ import '../../../quran_audio/presentation/downloads_screen.dart';
 import '../../../quran_bookmarks/presentation/bookmarks_screen.dart';
 import '../../../quran_radio/presentation/quran_radio_screen.dart';
 import '../../../quran_search/presentation/quran_search_screen.dart';
-import '../../../quran_sync/presentation/sync_status_screen.dart';
 import '../../../quran_tafsir/presentation/tafsir_library_screen.dart';
 import '../providers/quran_providers.dart';
 import '../screens/quran_credits_screen.dart';
@@ -379,28 +378,13 @@ class QuranMenuDrawer extends ConsumerWidget {
                             icon: Icons.download_done_rounded,
                             title: 'التنزيلات الصوتية',
                             subtitle: 'الاستماع دون إنترنت',
-                            onTap: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                BookPageRoute(
-                                  page: const QuranDownloadsScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          _DrawerNavRow(
-                            palette: palette,
-                            icon: Icons.sync_rounded,
-                            title: 'المزامنة والتحقق',
-                            subtitle: 'تحديث المحتوى المحلي',
                             showDivider: false,
                             onTap: () {
                               Navigator.pop(context);
                               Navigator.push(
                                 context,
                                 BookPageRoute(
-                                  page: const QuranSyncStatusScreen(),
+                                  page: const QuranDownloadsScreen(),
                                 ),
                               );
                             },

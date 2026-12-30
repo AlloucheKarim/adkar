@@ -888,21 +888,25 @@ class _ContactSection extends StatelessWidget {
       children: [
         ContactIconButton(
           icon: Icons.email_outlined,
+          label: 'تواصلي معنا',
           onTap: () {
             showModalBottomSheet(
               context: context,
               backgroundColor: Colors.transparent,
+              isScrollControlled: true,
               builder: (context) => const ContactSheet(),
             );
           },
         ),
-        const SizedBox(width: 25),
+        const SizedBox(width: 32),
         ContactIconButton(
           icon: Icons.share_outlined,
+          label: 'مشاركة التطبيق',
           onTap: () {
             showModalBottomSheet(
               context: context,
               backgroundColor: Colors.transparent,
+              isScrollControlled: true,
               builder: (context) => const ShareSheet(),
             );
           },

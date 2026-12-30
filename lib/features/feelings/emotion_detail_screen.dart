@@ -84,6 +84,8 @@ class EmotionDetailScreen extends StatelessWidget {
               ).copyWith(color: primaryColor),
             ),
             backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
             elevation: 0,
             centerTitle: true,
             leading: BackButton(color: primaryColor),
@@ -142,21 +144,16 @@ class _EmotionWelcomeBanner extends StatelessWidget {
         ? const Color(0xFFD8C7B6)
         : const Color(0xFF7D5F57);
 
+    final pillBg = isNightMode
+        ? const Color(0xFF2F1D20).withValues(alpha: 0.78)
+        : const Color(0xFFFFFBF6).withValues(alpha: 0.88);
+    final goldSoft = const Color(0xFFE6C98A).withValues(
+      alpha: isNightMode ? 0.36 : 0.48,
+    );
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 18),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        color: isNightMode
-            ? const Color(0xFF3A2424).withValues(alpha: 0.56)
-            : const Color(0xFFFDF2F4).withValues(alpha: 0.90),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: const Color(0xFFE6C98A).withValues(
-            alpha: isNightMode ? 0.54 : 0.72,
-          ),
-          width: 1.0,
-        ),
-      ),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       child: Column(
         children: [
           Text(
@@ -164,35 +161,55 @@ class _EmotionWelcomeBanner extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
             style: AppTypography.scheherazade(
-              fontSize: 22,
+              fontSize: 25,
               color: primaryColor,
-            ).copyWith(height: 1.75),
+            ).copyWith(height: 1.65),
           ),
-          const SizedBox(height: 4),
-          Text(
-            verseRef,
-            textAlign: TextAlign.center,
-            style: AppTypography.uiBody(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: deepGold,
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: pillBg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: goldSoft, width: 0.85),
+            ),
+            child: Text(
+              verseRef,
+              textAlign: TextAlign.center,
+              style: AppTypography.uiBody(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: deepGold,
+              ).copyWith(height: 1.15),
             ),
           ),
-          const SizedBox(height: 8),
-          Container(
-            width: 48,
-            height: 0.8,
-            color: const Color(0xFFE6C98A).withValues(alpha: 0.55),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             comfort.preventOrphan(),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
-            style: AppTypography.arabic(fontSize: 15).copyWith(
+            style: AppTypography.arabic(fontSize: 14.5).copyWith(
               color: secondaryColor,
-              height: 1.6,
+              height: 1.55,
             ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(width: 56, height: 0.9, color: goldSoft),
+              const SizedBox(width: 8),
+              Transform.rotate(
+                angle: 0.785398, // 45 deg diamond
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  color: deepGold.withValues(alpha: 0.78),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(width: 56, height: 0.9, color: goldSoft),
+            ],
           ),
         ],
       ),

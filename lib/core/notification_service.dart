@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'prayer_service.dart';
+
 /// خدمة التذكيرات اللطيفة والهادئة للصلوات والأذكار.
 ///
 /// تحفظ التفضيلات محلياً في `SharedPreferences` وتعمل بشكل آمن على
@@ -125,7 +127,7 @@ class NotificationService extends ChangeNotifier {
   static const AndroidNotificationDetails _prayerAndroidDetails =
       AndroidNotificationDetails(
     'gentle_prayers_channel',
-    'تَنْبِيهَاتُ الصَّلَوَاتِ اللَّطِيفَةُ',
+    'تنبيهات الصلوات اللطيفة',
     channelDescription: 'تذكيرات هادئة ودافئة بمواقيت الصلاة اليومية.',
     importance: Importance.high,
     priority: Priority.defaultPriority,
@@ -138,7 +140,7 @@ class NotificationService extends ChangeNotifier {
   static const AndroidNotificationDetails _adhkarAndroidDetails =
       AndroidNotificationDetails(
     'gentle_adhkar_channel',
-    'تَنْبِيهَاتُ الْأَذْكَارِ وَالْوِرْدِ',
+    'تنبيهات الأذكار والورد',
     channelDescription: 'تذكيرات رقيقة بأذكار الصباح والمساء والنوم وسورة الملك والكهف.',
     importance: Importance.defaultImportance,
     priority: Priority.defaultPriority,
@@ -170,39 +172,39 @@ class NotificationService extends ChangeNotifier {
   ) {
     return switch (prayer) {
       Prayer.fajr => (
-          title: 'بِدَايَةٌ هَادِئَةٌ بِذِكْرِ اللَّهِ ✨',
+          title: 'بداية هادئة بذكر الله ✨',
           body:
-              'حَانَ وَقْتُ صَلَاةِ الْفَجْرِ… دَقَائِقُ السَّكِينَةِ مَعَ رَبِّكِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا.',
-          leadLabel: 'الْفَجْرِ',
+              'حان وقت صلاة الفجر… دقائق السكينة مع ربك خير من الدنيا وما فيها.',
+          leadLabel: 'الفجر',
         ),
       Prayer.dhuhr => (
-          title: 'وَقْفَةُ رَاحَةٍ لِقَلْبِكِ 🕊️',
+          title: 'وقفة راحة لقلبك 🕊️',
           body:
-              'حَانَ وَقْتُ صَلَاةِ الظُّهْرِ… خُذِي اسْتِرَاحَةً لَطِيفَةً وَجَدِّدِي طُمَأْنِينَتَكِ بَيْنَ يَدَيِ اللَّهِ.',
-          leadLabel: 'الظُّهْرِ',
+              'حان وقت صلاة الظهر… خذي استراحة لطيفة وجددي طمأنينتك بين يدي الله.',
+          leadLabel: 'الظهر',
         ),
       Prayer.asr => (
-          title: 'نُورُ الْعَصْرِ وَبَرَكَتُهُ 🌸',
+          title: 'نور العصر وبركته 🌸',
           body:
-              'حَانَ وَقْتُ صَلَاةِ الْعَصْرِ… اُتْرُكِي مَشَاغِلَ يَوْمِكِ لَحَظَاتٍ وَاجْعَلِي لِقَلْبِكِ نَصِيبًا مِنَ السَّكِينَةِ.',
-          leadLabel: 'الْعَصْرِ',
+              'حان وقت صلاة العصر… اتركي مشاغل يومك لحظات واجعلي لقلبك نصيبا من السكينة.',
+          leadLabel: 'العصر',
         ),
       Prayer.maghrib => (
-          title: 'مَسَاءُ الرَّحْمَةِ وَالدُّعَاءِ 🌙',
+          title: 'مساء الرحمة والدعاء 🌙',
           body:
-              'حَانَ وَقْتُ صَلَاةِ الْمَغْرِبِ… لَحْظَةٌ دَافِئَةٌ تَخْتِمِينَ بِهَا نَهَارَكِ بِالْحَمْدِ وَالشُّكْرِ.',
-          leadLabel: 'الْمَغْرِبِ',
+              'حان وقت صلاة المغرب… لحظة دافئة تختمين بها نهارك بالحمد والشكر.',
+          leadLabel: 'المغرب',
         ),
       Prayer.isha => (
-          title: 'خِتَامٌ مُطْمَئِنٌّ لِيَوْمِكِ ✨',
+          title: 'ختام مطمئن ليومك ✨',
           body:
-              'حَانَ وَقْتُ صَلَاةِ الْعِشَاءِ… أَرِيحِي قَلْبَكِ بِالصَّلَاةِ وَوَدِّعِي يَوْمَكِ بِسَلَامٍ وَطُمَأْنِينَةٍ.',
-          leadLabel: 'الْعِشَاءِ',
+              'حان وقت صلاة العشاء… أريحي قلبك بالصلاة وودعي يومك بسلام وطمأنينة.',
+          leadLabel: 'العشاء',
         ),
       _ => (
-          title: 'حَانَ وَقْتُ الصَّلَاةِ 🌸',
-          body: 'لَحَظَاتُ طُمَأْنِينَةٍ بَيْنَ يَدَيِ اللَّهِ.',
-          leadLabel: 'الصَّلَاةِ',
+          title: 'حان وقت الصلاة 🌸',
+          body: 'لحظات طمأنينة بين يدي الله.',
+          leadLabel: 'الصلاة',
         ),
     };
   }
@@ -515,8 +517,8 @@ class NotificationService extends ChangeNotifier {
     if (lat == null || lng == null) return;
 
     final coords = Coordinates(lat, lng);
-    final params = CalculationMethod.muslim_world_league.getParameters();
-    params.madhab = Madhab.shafi;
+    final cfg = await PrayerService.loadPersistedConfig(lat, lng);
+    final params = PrayerService.buildAdhanParams(cfg.method, cfg.madhab);
 
     final now = tz.TZDateTime.now(tz.local);
 
@@ -532,8 +534,11 @@ class NotificationService extends ChangeNotifier {
         final prayer = _notifiedPrayers[pIdx];
         if (!isPrayerEnabled(prayer)) continue;
 
-        final rawTime = prayerTimes.timeForPrayer(prayer);
-        if (rawTime == null) continue;
+        final baseTime = prayerTimes.timeForPrayer(prayer);
+        if (baseTime == null) continue;
+        final rawTime = baseTime.add(
+          Duration(minutes: cfg.offsets[prayer] ?? 0),
+        );
 
         final triggerDate = tz.TZDateTime.from(
           rawTime.subtract(Duration(minutes: _prayerLeadMinutes)),
@@ -543,10 +548,10 @@ class NotificationService extends ChangeNotifier {
 
         final msg = _prayerMessage(prayer);
         final title = _prayerLeadMinutes > 0
-            ? 'اقْتَرَبَ وَقْتُ ${msg.leadLabel} 🌸'
+            ? 'اقترب وقت ${msg.leadLabel} 🌸'
             : msg.title;
         final body = _prayerLeadMinutes > 0
-            ? 'بَعْدَ $_prayerLeadMinutes دَقَائِقَ يَدْخُلُ وَقْتُ صَلَاةِ ${msg.leadLabel}… تَهَيَّئِي بِهُدُوءٍ لِلِقَاءِ رَبِّكِ.'
+            ? 'بعد $_prayerLeadMinutes دقائق يدخل وقت صلاة ${msg.leadLabel}… تهيئي بهدوء للقاء ربك.'
             : msg.body;
 
         await _scheduleSafe(
@@ -574,9 +579,9 @@ class NotificationService extends ChangeNotifier {
     if (_morningEnabled) {
       await _scheduleSafe(
         id: _morningId,
-        title: 'صَبَاحُ السَّكِينَةِ وَالنُّورِ 🌷',
+        title: 'صباح السكينة والنور 🌷',
         body:
-            'بِضْعُ دَقَائِقَ مِنْ أَذْكَارِ الصَّبَاحِ تَحْفَظُ قَلْبَكِ وَتَمْلَأُ يَوْمَكِ بَرَكَةً وَطُمَأْنِينَةً.',
+            'بضع دقائق من أذكار الصباح تحفظ قلبك وتملأ يومك بركة وطمأنينة.',
         scheduledDate: _nextInstanceOfTime(_morningTime),
         details: _adhkarDetails,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -587,9 +592,9 @@ class NotificationService extends ChangeNotifier {
     if (_eveningEnabled) {
       await _scheduleSafe(
         id: _eveningId,
-        title: 'مَسَاءُ الْهُدُوءِ وَالْأَمَانِ 🌸',
+        title: 'مساء الهدوء والأمان 🌸',
         body:
-            'حَانَ وَقْتُ أَذْكَارِ الْمَسَاءِ… حَصِّنِي نَفْسَكِ وَامْنَحِي رُوحَكِ لَحْظَةَ سَلَامٍ.',
+            'حان وقت أذكار المساء… حصني نفسك وامنحي روحك لحظة سلام.',
         scheduledDate: _nextInstanceOfTime(_eveningTime),
         details: _adhkarDetails,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -600,9 +605,9 @@ class NotificationService extends ChangeNotifier {
     if (_sleepEnabled) {
       await _scheduleSafe(
         id: _sleepId,
-        title: 'تُصْبِحِينَ عَلَى طُمَأْنِينَةٍ وَأَمَانٍ 🌙',
+        title: 'تصبحين على طمأنينة وأمان 🌙',
         body:
-            'لَا تَنْسَي أَذْكَارَ النَّوْمِ… لِيَنْعَمَ قَلْبُكِ بِلَيْلَةٍ هَادِئَةٍ فِي حِفْظِ الرَّحْمَنِ.',
+            'لا تنسي أذكار النوم… لينعم قلبك بليلة هادئة في حفظ الرحمن.',
         scheduledDate: _nextInstanceOfTime(_sleepTime),
         details: _adhkarDetails,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -613,9 +618,9 @@ class NotificationService extends ChangeNotifier {
     if (_mulkEnabled) {
       await _scheduleSafe(
         id: _mulkId,
-        title: 'نُورٌ يُرَافِقُكِ فِي مَنَامِكِ ✨',
+        title: 'نور يرافقك في منامك ✨',
         body:
-            'تِلَاوَةُ سُورَةِ الْمُلْكِ قَبْلَ النَّوْمِ طُمَأْنِينَةٌ لِقَلْبِكِ وَبَرَكَةٌ لِلَيْلَتِكِ.',
+            'تلاوة سورة الملك قبل النوم طمأنينة لقلبك وبركة لليلتك.',
         scheduledDate: _nextInstanceOfTime(_mulkTime),
         details: _adhkarDetails,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -626,9 +631,9 @@ class NotificationService extends ChangeNotifier {
     if (_fridayKahfEnabled) {
       await _scheduleSafe(
         id: _kahfId,
-        title: 'جُمُعَةٌ مُبَارَكَةٌ طَيِّبَةٌ 🤍',
+        title: 'جمعة مباركة طيبة 🤍',
         body:
-            'سُورَةُ الْكَهْفِ وَالصَّلَاةُ عَلَى النَّبِيِّ ﷺ نُورٌ يُضِيءُ لَكِ مَا بَيْنَ الْجُمُعَتَيْنِ.',
+            'سورة الكهف والصلاة على النبي ﷺ نور يضيء لك ما بين الجمعتين.',
         scheduledDate: _nextInstanceOfWeekdayTime(
           DateTime.friday,
           _fridayKahfTime,
@@ -697,9 +702,9 @@ class NotificationService extends ChangeNotifier {
     try {
       await _plugin.show(
         id: _testId,
-        title: 'نَسِيمُ طُمَأْنِينَةٍ لِقَلْبِكِ 🌸',
+        title: 'نسيم طمأنينة لقلبك 🌸',
         body:
-            'هَذَا تَنْبِيهٌ تَجْرِيبِيٌّ… سَتَصِلُكِ تَذْكِيرَاتُ الصَّلَاةِ وَالْأَذْكَارِ بِهَذَا الْأُسْلُوبِ اللَّطِيفِ.',
+            'هذا تنبيه تجريبي… ستصلك تذكيرات الصلاة والأذكار بهذا الأسلوب اللطيف.',
         notificationDetails: _adhkarDetails,
       );
       return true;

@@ -127,31 +127,34 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
 
         return ScaffoldWithBackground(
           appBar: AppBar(
-            toolbarHeight: 80, // Increased to accommodate two-line title
+            toolbarHeight: isShortMode ? 54 : 46,
             title: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   widget.title.preventOrphan(),
-                  style: AppTypography.header(fontSize: 24).copyWith(
+                  style: AppTypography.header(fontSize: 21).copyWith(
                     color: isNightMode
                         ? const Color(0xFFF5F5DC)
                         : const Color(0xFF5D4037),
+                    height: 1.15,
                   ),
                 ),
-                if (isShortMode) ...[
-                  const SizedBox(height: 4),
+                if (isShortMode)
                   Text(
                     'أَدْوَمُهَا وَإِنْ قَلَّ'.preventOrphan(),
-                    style: AppTypography.arabic(fontSize: 14).copyWith(
+                    style: AppTypography.arabic(fontSize: 12).copyWith(
                       color: const Color(0xFFC09D63),
                       fontWeight: FontWeight.w600,
+                      height: 1.15,
                     ),
                   ),
-                ],
               ],
             ),
             backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
+            scrolledUnderElevation: 0,
             centerTitle: true,
             leading: BackButton(
               color: isNightMode
@@ -159,111 +162,117 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
                   : const Color(0xFF5D4037),
             ),
             bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(40),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildActionButton(
-                      icon: isNightMode ? Icons.light_mode : Icons.dark_mode,
-                      onPressed: _toggleNightMode,
-                      tooltip: 'وضع القراءة',
-                      color: const Color(0xFFC09D63),
-                    ),
-                    if (widget.category == DhikrCategory.morning ||
-                        widget.category == DhikrCategory.evening) ...[
-                      const SizedBox(width: 8),
+              preferredSize: const Size.fromHeight(38),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                       _buildActionButton(
-                        icon: isShortMode
-                            ? Icons.auto_awesome
-                            : Icons.auto_awesome_outlined,
-                        onPressed: _toggleShortMode,
-                        tooltip: 'أذكار مختصرة',
-                        color: isShortMode
-                            ? Colors.orangeAccent
+                        icon: isNightMode ? Icons.light_mode : Icons.dark_mode,
+                        onPressed: _toggleNightMode,
+                        tooltip: 'وضع القراءة',
+                        color: const Color(0xFFC09D63),
+                      ),
+                      if (widget.category == DhikrCategory.morning ||
+                          widget.category == DhikrCategory.evening) ...[
+                        const SizedBox(width: 6),
+                        _buildActionButton(
+                          icon: isShortMode
+                              ? Icons.auto_awesome
+                              : Icons.auto_awesome_outlined,
+                          onPressed: _toggleShortMode,
+                          tooltip: 'أذكار مختصرة',
+                          color: isShortMode
+                              ? Colors.orangeAccent
+                              : const Color(0xFFC09D63),
+                        ),
+                      ],
+                      if (widget.category == DhikrCategory.sleep) ...[
+                        const SizedBox(width: 6),
+                        _buildActionButton(
+                          icon: Icons.auto_stories_outlined,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              BookPageRoute(page: const SuratAlMulkScreen()),
+                            );
+                          },
+                          tooltip: 'سورة الملك',
+                          color: const Color(0xFFC09D63),
+                        ),
+                      ],
+                      const SizedBox(width: 6),
+                      _buildActionButton(
+                        icon: Icons.replay,
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('إِعَادَةُ ضَبْطِ التَّقَدُّمِ'),
+                              content: const Text(
+                                'هَلْ أَنْتِ مُتَأَكِّدَةٌ مِنْ رَغْبَتِكِ فِي إِعَادَةِ ضَبْطِ التَّقَدُّمِ لِهَذِهِ الْفِئَةِ؟',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text(
+                                    'إِلْغَاءٌ',
+                                    style: TextStyle(
+                                      color: Color(0xFF8D6E63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    _resetProgress();
+                                    Navigator.pop(context);
+                                  },
+                                  child: const Text(
+                                    'إِعَادَةُ الضَّبْطِ',
+                                    style: TextStyle(
+                                      color: Color(0xFFC09D63),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        tooltip: 'إِعَادَةُ ضَبْطِ التَّقَدُّمِ',
+                        color: const Color(0xFFC09D63),
+                      ),
+                      const SizedBox(width: 6),
+                      _buildActionButton(
+                        icon: Icons.zoom_out,
+                        onPressed: _zoomOut,
+                        tooltip: 'تصغير الخط',
+                        color: const Color(0xFFC09D63),
+                      ),
+                      _buildActionButton(
+                        icon: Icons.zoom_in,
+                        onPressed: _zoomIn,
+                        tooltip: 'تكبير الخط',
+                        color: const Color(0xFFC09D63),
+                      ),
+                      const SizedBox(width: 6),
+                      _buildActionButton(
+                        icon: Icons.undo_rounded,
+                        onPressed: _completionHistory.isEmpty
+                            ? null
+                            : _undoLastCompleted,
+                        tooltip: 'تراجع عن الذكر الأخير',
+                        color: _completionHistory.isEmpty
+                            ? Colors.grey.withValues(alpha: 0.45)
                             : const Color(0xFFC09D63),
                       ),
                     ],
-                    if (widget.category == DhikrCategory.sleep) ...[
-                      const SizedBox(width: 8),
-                      _buildActionButton(
-                        icon: Icons.auto_stories_outlined,
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            BookPageRoute(page: const SuratAlMulkScreen()),
-                          );
-                        },
-                        tooltip: 'سورة الملك',
-                        color: const Color(0xFFC09D63),
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    _buildActionButton(
-                      icon: Icons.replay,
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('إِعَادَةُ ضَبْطِ التَّقَدُّمِ'),
-                            content: const Text(
-                              'هَلْ أَنْتِ مُتَأَكِّدَةٌ مِنْ رَغْبَتِكِ فِي إِعَادَةِ ضَبْطِ التَّقَدُّمِ لِهَذِهِ الْفِئَةِ؟',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text(
-                                  'إِلْغَاءٌ',
-                                  style: TextStyle(
-                                    color: Color(0xFF8D6E63),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  _resetProgress();
-                                  Navigator.pop(context);
-                                },
-                                child: const Text(
-                                  'إِعَادَةُ الضَّبْطِ',
-                                  style: TextStyle(
-                                    color: Color(0xFFC09D63),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      tooltip: 'إِعَادَةُ ضَبْطِ التَّقَدُّمِ',
-                      color: const Color(0xFFC09D63),
-                    ),
-                    _buildActionButton(
-                      icon: Icons.zoom_out,
-                      onPressed: _zoomOut,
-                      tooltip: 'تصغير الخط',
-                      color: const Color(0xFFC09D63),
-                    ),
-                    _buildActionButton(
-                      icon: Icons.zoom_in,
-                      onPressed: _zoomIn,
-                      tooltip: 'تكبير الخط',
-                      color: const Color(0xFFC09D63),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildActionButton(
-                      icon: Icons.undo_rounded,
-                      onPressed: _completionHistory.isEmpty ? null : _undoLastCompleted,
-                      tooltip: 'تراجع عن الذكر الأخير',
-                      color: _completionHistory.isEmpty
-                          ? Colors.grey.withValues(alpha: 0.5)
-                          : const Color(0xFFC09D63),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -310,12 +319,12 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
               else
                 ListView.builder(
                   padding: EdgeInsets.fromLTRB(
-                    16,
-                    20 +
-                        (10 * math.max(0.0, fontSizeMultiplier - 1.0))
+                    12,
+                    10 +
+                        (6 * math.max(0.0, fontSizeMultiplier - 1.0))
                             .toDouble(),
-                    16,
-                    20,
+                    12,
+                    24,
                   ),
                   itemCount: visibleAdhkars.length,
                   itemBuilder: (context, index) {
@@ -370,10 +379,10 @@ class _DhikrListScreenState extends State<DhikrListScreen> {
     required Color color,
   }) {
     return IconButton(
-      icon: Icon(icon, size: 22, color: color),
+      icon: Icon(icon, size: 20, color: color),
       onPressed: onPressed,
       tooltip: tooltip,
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 34),
       padding: EdgeInsets.zero,
     );
   }
@@ -478,37 +487,37 @@ class _DhikrCardState extends State<_DhikrCard> {
     final accentColor = const Color(0xFFE6C98A);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(4),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: widget.isNightMode
-            ? const Color(0xFF2B1A19).withValues(alpha: 0.56)
-            : const Color(0xFFFCF7F4).withValues(alpha: 0.84),
-        borderRadius: BorderRadius.circular(20),
+            ? const Color(0xFF2B1A19).withValues(alpha: 0.62)
+            : const Color(0xFFFCF7F4).withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: widget.isNightMode
-              ? const Color(0xFFE6C98A).withValues(alpha: 0.65)
+              ? const Color(0xFFE6C98A).withValues(alpha: 0.62)
               : const Color(0xFFC9A66B).withValues(alpha: 0.78),
-          width: 1.2,
+          width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
             color: widget.isNightMode
-                ? Colors.black.withValues(alpha: 0.25)
-                : const Color(0xFFC09D63).withValues(alpha: 0.14),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+                ? Colors.black.withValues(alpha: 0.22)
+                : const Color(0xFFC09D63).withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(
             color: widget.isNightMode
-                ? const Color(0xFFE6C98A).withValues(alpha: 0.24)
-                : const Color(0xFFE6C98A).withValues(alpha: 0.48),
-            width: 0.8,
+                ? const Color(0xFFE6C98A).withValues(alpha: 0.22)
+                : const Color(0xFFE6C98A).withValues(alpha: 0.45),
+            width: 0.75,
           ),
         ),
         child: InkWell(
@@ -516,181 +525,181 @@ class _DhikrCardState extends State<_DhikrCard> {
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(15),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              18 * widget.fontSizeMultiplier,
-              24 * widget.fontSizeMultiplier,
-              18 * widget.fontSizeMultiplier,
-              22 * widget.fontSizeMultiplier,
+              14 * widget.fontSizeMultiplier,
+              14 * widget.fontSizeMultiplier,
+              14 * widget.fontSizeMultiplier,
+              12 * widget.fontSizeMultiplier,
             ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                _getDisplayText(),
-                textAlign: TextAlign.center,
-                style: (languageMode == LanguageMode.arabic
-                        ? AppTypography.arabic(
-                            fontSize: 22 * widget.fontSizeMultiplier,
-                          )
-                        : languageMode == LanguageMode.phonetic
-                            ? AppTypography.phonetic(
-                                fontSize: 18 * widget.fontSizeMultiplier,
-                                fontWeight: FontWeight.w500,
-                              )
-                            : AppTypography.uiBody(
-                                fontSize: 16 * widget.fontSizeMultiplier,
-                              ))
-                        .copyWith(
-                          color: isCompleted
-                              ? (widget.isNightMode
-                                    ? Colors.white38
-                                    : Colors.grey)
-                              : textColor,
-                          height: languageMode == LanguageMode.arabic
-                              ? 1.5
-                              : 1.3,
-                        ),
-              ),
-              const SizedBox(height: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  _getDisplayText(),
+                  textAlign: TextAlign.center,
+                  style: (languageMode == LanguageMode.arabic
+                          ? AppTypography.arabic(
+                              fontSize: 21 * widget.fontSizeMultiplier,
+                            )
+                          : languageMode == LanguageMode.phonetic
+                              ? AppTypography.phonetic(
+                                  fontSize: 17 * widget.fontSizeMultiplier,
+                                  fontWeight: FontWeight.w500,
+                                )
+                              : AppTypography.uiBody(
+                                  fontSize: 15.5 * widget.fontSizeMultiplier,
+                                ))
+                          .copyWith(
+                            color: isCompleted
+                                ? (widget.isNightMode
+                                      ? Colors.white38
+                                      : Colors.grey)
+                                : textColor,
+                            height: languageMode == LanguageMode.arabic
+                                ? 1.48
+                                : 1.32,
+                          ),
+                ),
+                const SizedBox(height: 10),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        BookPageRoute(
-                          page: DhikrDetailScreen(
-                            dhikr: widget.dhikr,
-                            dhikrList: widget.dhikrList,
-                            initialIndex: widget.dhikrIndex,
-                          ),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: accentColor.withValues(alpha: 0.78),
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'فضل الذكر',
-                            style: AppTypography.arabic(fontSize: 11.5).copyWith(
-                              color: widget.isNightMode
-                                  ? accentColor
-                                  : const Color(0xFF7D5F57),
-                              fontWeight: FontWeight.w600,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          BookPageRoute(
+                            page: DhikrDetailScreen(
+                              dhikr: widget.dhikr,
+                              dhikrList: widget.dhikrList,
+                              initialIndex: widget.dhikrIndex,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.auto_stories_outlined,
-                            size: 16,
-                            color: widget.isNightMode
-                                ? accentColor
-                                : const Color(0xFFA0793C),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  isCompleted
-                      ? Text(
-                          'تم بحمد الله',
-                          style: AppTypography.header(fontSize: 12).copyWith(
-                            color: widget.isNightMode
-                                ? accentColor
-                                : const Color(0xFF8D6E63),
-                          ),
-                        )
-                      : SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Image.asset(
-                                'assets/images/counter_badge.png',
-                                width: 40,
-                                height: 40,
-                                fit: BoxFit.contain,
-                                color: widget.isNightMode ? accentColor : null,
-                              ),
-                              Text(
-                                '$currentCount',
-                                style: AppTypography.header(fontSize: 14)
-                                    .copyWith(
-                                      color: widget.isNightMode
-                                          ? Colors.black87
-                                          : const Color(0xFF8D6E63),
-                                    ),
-                              ),
-                            ],
-                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                  const SizedBox(width: 12),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _toggleLanguage,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: accentColor.withValues(alpha: 0.78),
-                          width: 1,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.72),
+                            width: 0.9,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'ترجمة',
-                            style: AppTypography.arabic(fontSize: 11.5).copyWith(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'فضل الذكر',
+                              style: AppTypography.arabic(fontSize: 11.5).copyWith(
+                                color: widget.isNightMode
+                                    ? accentColor
+                                    : const Color(0xFF7D5F57),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Icon(
+                              Icons.auto_stories_outlined,
+                              size: 15,
                               color: widget.isNightMode
                                   ? accentColor
-                                  : const Color(0xFF7D5F57),
-                              fontWeight: FontWeight.w600,
+                                  : const Color(0xFFA0793C),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.translate_rounded,
-                            size: 16,
-                            color: widget.isNightMode
-                                ? accentColor
-                                : const Color(0xFFA0793C),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 10),
+                    isCompleted
+                        ? Text(
+                            'تم بحمد الله',
+                            style: AppTypography.header(fontSize: 12).copyWith(
+                              color: widget.isNightMode
+                                  ? accentColor
+                                  : const Color(0xFF8D6E63),
+                            ),
+                          )
+                        : SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Image.asset(
+                                  'assets/images/counter_badge.png',
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.contain,
+                                  color: widget.isNightMode ? accentColor : null,
+                                ),
+                                Text(
+                                  '$currentCount',
+                                  style: AppTypography.header(fontSize: 13.5)
+                                      .copyWith(
+                                        color: widget.isNightMode
+                                            ? Colors.black87
+                                            : const Color(0xFF8D6E63),
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: _toggleLanguage,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.72),
+                            width: 0.9,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'ترجمة',
+                              style: AppTypography.arabic(fontSize: 11.5).copyWith(
+                                color: widget.isNightMode
+                                    ? accentColor
+                                    : const Color(0xFF7D5F57),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Icon(
+                              Icons.translate_rounded,
+                              size: 15,
+                              color: widget.isNightMode
+                                  ? accentColor
+                                  : const Color(0xFFA0793C),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

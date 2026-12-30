@@ -317,11 +317,13 @@ class QcfMushafPageView extends StatelessWidget {
         // شبكة صارمة من 15 سطراً متساوية الارتفاع كما في المصحف الورقي تماماً.
         const totalSlots = 15;
         final slotHeight = maxHeight / totalSlots;
-        final initialFontSize = (slotHeight / (layout.isTajweedFont ? 1.28 : 1.42))
-            .clamp(14.5, 30.0);
+        final isFallbackUthmanic = !layout.usesQcfFont;
+        final initialFontSize =
+            (slotHeight / (isFallbackUthmanic ? 1.28 : 1.35))
+                .clamp(14.5, 31.0);
         final initialMinGap =
-            (initialFontSize * (layout.isTajweedFont ? 0.065 : 0.10))
-                .clamp(1.2, 3.2);
+            (initialFontSize * (isFallbackUthmanic ? 0.065 : 0.055))
+                .clamp(1.0, 2.8);
 
         // نحسب حجم خطٍّ موحّد لكامل الصفحة مع أولوية امتلاء العرض ومنع أي تجاوز.
         final uniformFontSize = _fitUniformFontSize(
@@ -331,9 +333,9 @@ class QcfMushafPageView extends StatelessWidget {
           maxWidth: maxWidth,
         );
         final minWordGap =
-            (uniformFontSize * (layout.isTajweedFont ? 0.06 : 0.095))
-                .clamp(1.2, 3.0);
-        final centeredWordGap = (uniformFontSize * 0.10).clamp(1.8, 3.8);
+            (uniformFontSize * (isFallbackUthmanic ? 0.06 : 0.055))
+                .clamp(1.0, 2.6);
+        final centeredWordGap = (uniformFontSize * 0.09).clamp(1.6, 3.4);
         final bannerHeight = (slotHeight * 0.88).clamp(24.0, 38.0);
 
         final slots = <Widget>[];
@@ -477,7 +479,7 @@ class QcfMushafPageView extends StatelessWidget {
   }
 
   TextStyle _glyphStyle(double fontSize, {Color? color}) {
-    if (layout.isTajweedFont) {
+    if (!layout.usesQcfFont) {
       return AppTypography.uthmanicHafs(
         fontSize: fontSize,
         color: color ?? textColor,
@@ -486,8 +488,8 @@ class QcfMushafPageView extends StatelessWidget {
     return TextStyle(
       fontFamily: layout.fontFamily,
       fontSize: fontSize,
-      color: color,
-      height: 1.32,
+      color: color ?? textColor,
+      height: 1.24,
     );
   }
 
@@ -500,7 +502,7 @@ class QcfMushafPageView extends StatelessWidget {
     final painter = TextPainter(textDirection: TextDirection.rtl);
     for (var i = 0; i < line.words.length; i++) {
       final w = line.words[i];
-      if (layout.isTajweedFont) {
+      if (!layout.usesQcfFont) {
         if (w.isEnd) {
           final vNum = int.tryParse(w.verseKey.split(':').last) ?? 0;
           painter.text = TextSpan(
@@ -569,7 +571,7 @@ class QcfMushafPageView extends StatelessWidget {
           : textColor;
 
       Widget glyph;
-      if (layout.isTajweedFont) {
+      if (!layout.usesQcfFont) {
         if (word.isEnd) {
           final vNum = int.tryParse(word.verseKey.split(':').last) ?? 0;
           glyph = Text(

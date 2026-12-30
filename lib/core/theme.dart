@@ -23,6 +23,8 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
         titleTextStyle: AppTypography.uiTitle(),
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
