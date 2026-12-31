@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../core/design_system.dart';
 import '../../core/models.dart';
 import '../../core/repository.dart';
 import '../../shared/scaffold_with_background.dart';
+import '../../shared/vintage_action_icons.dart';
 import '../../core/theme_service.dart';
 import '../../core/transitions.dart';
 import '../../core/utils.dart';
@@ -143,45 +146,96 @@ class _EmotionWelcomeBanner extends StatelessWidget {
     final secondaryColor = isNightMode
         ? const Color(0xFFD8C7B6)
         : const Color(0xFF7D5F57);
-
-    final pillBg = isNightMode
-        ? const Color(0xFF2F1D20).withValues(alpha: 0.78)
-        : const Color(0xFFFFFBF6).withValues(alpha: 0.88);
+    final goldOuter = isNightMode
+        ? const Color(0xFFE6C98A).withValues(alpha: 0.56)
+        : const Color(0xFFC9A66B).withValues(alpha: 0.68);
     final goldSoft = const Color(0xFFE6C98A).withValues(
       alpha: isNightMode ? 0.36 : 0.48,
     );
+    final leafColor = isNightMode
+        ? const Color(0xFF8FB198)
+        : const Color(0xFF7EA085);
+    final roseColor = isNightMode
+        ? const Color(0xFFD490A6)
+        : const Color(0xFFD994AA);
+    final sprigGold = isNightMode
+        ? const Color(0xFFDAB47B)
+        : const Color(0xFFB98B52);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
       child: Column(
         children: [
-          Text(
-            '﴿ $verse ﴾',
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
-            style: AppTypography.scheherazade(
-              fontSize: 25,
-              color: primaryColor,
-            ).copyWith(height: 1.65),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.rtl,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                CustomPaint(
+                  size: const Size(44, 19),
+                  painter: _EmotionSprigPainter(
+                    leafColor: leafColor,
+                    roseColor: roseColor,
+                    goldColor: sprigGold,
+                    flip: true,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  verse,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: AppTypography.scheherazade(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w600,
+                    color: primaryColor,
+                  ).copyWith(height: 1.72),
+                ),
+                const SizedBox(width: 10),
+                CustomPaint(
+                  size: const Size(44, 19),
+                  painter: _EmotionSprigPainter(
+                    leafColor: leafColor,
+                    roseColor: roseColor,
+                    goldColor: sprigGold,
+                    flip: false,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2.5),
-            decoration: BoxDecoration(
-              color: pillBg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: goldSoft, width: 0.85),
-            ),
-            child: Text(
-              verseRef,
-              textAlign: TextAlign.center,
-              style: AppTypography.uiBody(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: deepGold,
-              ).copyWith(height: 1.15),
-            ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            textDirection: TextDirection.rtl,
+            children: [
+              Container(
+                width: 34,
+                height: 0.75,
+                color: goldOuter.withValues(alpha: 0.55),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                verseRef,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+                style: AppTypography.uiBody(
+                  fontSize: 11.5,
+                  color: secondaryColor.withValues(
+                    alpha: isNightMode ? 0.85 : 0.90,
+                  ),
+                ).copyWith(height: 1.25),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 34,
+                height: 0.75,
+                color: goldOuter.withValues(alpha: 0.55),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Text(
@@ -215,6 +269,89 @@ class _EmotionWelcomeBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EmotionSprigPainter extends CustomPainter {
+  final Color leafColor;
+  final Color roseColor;
+  final Color goldColor;
+  final bool flip;
+
+  const _EmotionSprigPainter({
+    required this.leafColor,
+    required this.roseColor,
+    required this.goldColor,
+    required this.flip,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (flip) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+
+    final stemPath = Path()
+      ..moveTo(w * 0.10, cy)
+      ..quadraticBezierTo(w * 0.50, cy - h * 0.16, w * 0.90, cy + h * 0.04);
+    canvas.drawPath(
+      stemPath,
+      Paint()
+        ..color = goldColor.withValues(alpha: 0.72)
+        ..strokeWidth = 0.85
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round,
+    );
+
+    void drawLeaf(double cx, double dy, double rx, double ry, double deg) {
+      canvas.save();
+      canvas.translate(cx, cy + dy);
+      canvas.rotate(deg * math.pi / 180);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+        Paint()..color = leafColor.withValues(alpha: 0.58),
+      );
+      canvas.restore();
+    }
+
+    drawLeaf(w * 0.40, -h * 0.24, w * 0.09, h * 0.115, -30);
+    drawLeaf(w * 0.42, h * 0.18, w * 0.088, h * 0.11, 24);
+    drawLeaf(w * 0.65, -h * 0.19, w * 0.072, h * 0.095, -24);
+    drawLeaf(w * 0.67, h * 0.19, w * 0.07, h * 0.09, 24);
+
+    final flowerCenter = Offset(w * 0.16, cy);
+    final petalPaint = Paint()..color = roseColor.withValues(alpha: 0.74);
+    for (int i = 0; i < 5; i++) {
+      final angle = (i * 2 * math.pi) / 5 - math.pi / 2;
+      final px = flowerCenter.dx + h * 0.145 * math.cos(angle);
+      final py = flowerCenter.dy + h * 0.145 * math.sin(angle);
+      canvas.drawCircle(Offset(px, py), h * 0.105, petalPaint);
+    }
+    canvas.drawCircle(
+      flowerCenter,
+      h * 0.085,
+      Paint()..color = goldColor.withValues(alpha: 0.92),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.89, cy + h * 0.04),
+      h * 0.07,
+      Paint()..color = goldColor.withValues(alpha: 0.82),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _EmotionSprigPainter oldDelegate) =>
+      oldDelegate.leafColor != leafColor ||
+      oldDelegate.roseColor != roseColor ||
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.flip != flip;
 }
 
 enum LanguageMode { arabic, english, french, phonetic }
@@ -341,6 +478,7 @@ class _DuaCardState extends State<_DuaCard> {
                   children: [
                     // Fadl Dua Button
                     InkWell(
+                      borderRadius: BorderRadius.circular(14),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -354,10 +492,9 @@ class _DuaCardState extends State<_DuaCard> {
                         );
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: accentColor.withValues(alpha: 0.78),
@@ -369,22 +506,20 @@ class _DuaCardState extends State<_DuaCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'فَضْل الدُّعَاء',
-                              style: AppTypography.arabic(fontSize: 12)
+                              'فَضْلُ الدُّعَاءِ',
+                              style: AppTypography.arabic(fontSize: 12.5)
                                   .copyWith(
                                     color: isNightMode
                                         ? accentColor
                                         : const Color(0xFF7D5F57),
                                     fontWeight: FontWeight.bold,
+                                    height: 1.2,
                                   ),
                             ),
                             const SizedBox(width: 7),
-                            Icon(
-                              Icons.auto_stories_outlined,
-                              size: 16,
-                              color: isNightMode
-                                  ? accentColor
-                                  : const Color(0xFFA0793C),
+                            VintageScrollSealIcon(
+                              size: 19,
+                              isNightMode: isNightMode,
                             ),
                           ],
                         ),
@@ -395,12 +530,12 @@ class _DuaCardState extends State<_DuaCard> {
 
                     // Translation Button
                     InkWell(
+                      borderRadius: BorderRadius.circular(14),
                       onTap: _toggleLanguage,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: accentColor.withValues(alpha: 0.78),
@@ -412,22 +547,20 @@ class _DuaCardState extends State<_DuaCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'ترجمة',
-                              style: AppTypography.arabic(fontSize: 12)
+                              'تَرْجَمَة',
+                              style: AppTypography.arabic(fontSize: 12.5)
                                   .copyWith(
                                     color: isNightMode
                                         ? accentColor
                                         : const Color(0xFF7D5F57),
                                     fontWeight: FontWeight.bold,
+                                    height: 1.2,
                                   ),
                             ),
                             const SizedBox(width: 7),
-                            Icon(
-                              Icons.translate_rounded,
-                              size: 16,
-                              color: isNightMode
-                                  ? accentColor
-                                  : const Color(0xFFA0793C),
+                            VintageQuillIcon(
+                              size: 19,
+                              isNightMode: isNightMode,
                             ),
                           ],
                         ),

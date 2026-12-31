@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum MushafPageTheme { cream, sepia, softWhite, night, floral }
 
+enum MushafRiwaya { hafs, warsh }
+
 enum QuranAppLanguage { ar, fr }
 
 enum QuranTranslationLang { fr, en, ru }
@@ -270,8 +272,11 @@ class QuranReadingSettings {
   final bool showThumunMarkers;
   final bool highlightPlayingVerse;
   final bool hifzMode;
+  final MushafRiwaya riwaya;
   final MushafPageTheme pageTheme;
   final bool pageThemeIsExplicit;
+
+  bool get isWarsh => riwaya == MushafRiwaya.warsh;
   final QuranAppLanguage language;
   final int dailyWirdGoalPages;
   final QuranKhatmaPlan khatmaPlan;
@@ -311,6 +316,7 @@ class QuranReadingSettings {
     this.showThumunMarkers = true,
     this.highlightPlayingVerse = true,
     this.hifzMode = false,
+    this.riwaya = MushafRiwaya.hafs,
     this.pageTheme = MushafPageTheme.cream,
     this.pageThemeIsExplicit = false,
     this.language = QuranAppLanguage.ar,
@@ -347,6 +353,7 @@ class QuranReadingSettings {
     bool? showThumunMarkers,
     bool? highlightPlayingVerse,
     bool? hifzMode,
+    MushafRiwaya? riwaya,
     MushafPageTheme? pageTheme,
     bool? pageThemeIsExplicit,
     QuranAppLanguage? language,
@@ -385,6 +392,7 @@ class QuranReadingSettings {
       highlightPlayingVerse:
           highlightPlayingVerse ?? this.highlightPlayingVerse,
       hifzMode: hifzMode ?? this.hifzMode,
+      riwaya: riwaya ?? this.riwaya,
       pageTheme: pageTheme ?? this.pageTheme,
       pageThemeIsExplicit: pageThemeIsExplicit ?? this.pageThemeIsExplicit,
       language: language ?? this.language,
@@ -428,6 +436,7 @@ class QuranPreferencesStore {
   static const _kShowThumunMarkers = 'quran_show_thumun_markers';
   static const _kHighlightAudio = 'quran_highlight_playing_verse';
   static const _kHifzMode = 'quran_hifz_mode';
+  static const _kRiwaya = 'quran_mushaf_riwaya';
   static const _kPageTheme = 'quran_page_theme';
   static const _kPageThemeExplicit = 'quran_page_theme_explicit';
   static const _kLanguage = 'quran_ui_language';
@@ -457,6 +466,7 @@ class QuranPreferencesStore {
   Future<QuranReadingSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final pageThemeName = prefs.getString(_kPageTheme);
+    final riwayaName = prefs.getString(_kRiwaya);
     final languageName = prefs.getString(_kLanguage);
     final endModeName = prefs.getString(_kEndMode);
     final trLangName = prefs.getString(_kTranslationLang);
@@ -575,6 +585,10 @@ class QuranPreferencesStore {
       showThumunMarkers: prefs.getBool(_kShowThumunMarkers) ?? true,
       highlightPlayingVerse: prefs.getBool(_kHighlightAudio) ?? true,
       hifzMode: prefs.getBool(_kHifzMode) ?? false,
+      riwaya: MushafRiwaya.values.firstWhere(
+        (r) => r.name == riwayaName,
+        orElse: () => MushafRiwaya.hafs,
+      ),
       pageTheme: MushafPageTheme.values.firstWhere(
         (t) => t.name == pageThemeName,
         orElse: () => MushafPageTheme.cream,
@@ -629,6 +643,7 @@ class QuranPreferencesStore {
     await prefs.setBool(_kShowThumunMarkers, settings.showThumunMarkers);
     await prefs.setBool(_kHighlightAudio, settings.highlightPlayingVerse);
     await prefs.setBool(_kHifzMode, settings.hifzMode);
+    await prefs.setString(_kRiwaya, settings.riwaya.name);
     await prefs.setString(_kPageTheme, settings.pageTheme.name);
     await prefs.setBool(_kPageThemeExplicit, settings.pageThemeIsExplicit);
     await prefs.setString(_kLanguage, settings.language.name);

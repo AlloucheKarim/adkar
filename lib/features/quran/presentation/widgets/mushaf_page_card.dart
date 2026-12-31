@@ -7,6 +7,7 @@ import '../../../../core/storage/quran_preferences_store.dart';
 import '../../../hifz/data/quran_hafs_metadata.dart';
 import '../../data/services/qcf_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
+import 'mushaf_surah_banner.dart';
 import 'qcf_mushaf_page_view.dart';
 import 'quran_theme_palette.dart';
 import 'tajweed_text_parser.dart';
@@ -589,10 +590,9 @@ class _MushafPageCardState extends State<MushafPageCard> {
           child: Column(
             children: [
               if (widget.showHeaderAndBismillah && !useInlineQcfHeaders) ...[
-                _MushafSurahBanner(
-                  chapterId: widget.chapter.id,
+                MushafSurahBanner(
+                  surahNumber: widget.chapter.id,
                   versesCount: widget.chapter.versesCount,
-                  surahName: widget.chapter.nameArabic,
                   palette: widget.palette,
                   textColor: textColor,
                   isDarkPage: isDarkPage,
@@ -697,121 +697,6 @@ class _MushafPageCardState extends State<MushafPageCard> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MushafSurahBanner extends StatelessWidget {
-  final int chapterId;
-  final int versesCount;
-  final String surahName;
-  final QuranThemePalette palette;
-  final Color textColor;
-  final bool isDarkPage;
-
-  const _MushafSurahBanner({
-    required this.chapterId,
-    required this.versesCount,
-    required this.surahName,
-    required this.palette,
-    required this.textColor,
-    required this.isDarkPage,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = palette.deepGold.withValues(alpha: isDarkPage ? 0.72 : 0.80);
-    Widget badge(String label, String value) => Container(
-          constraints: const BoxConstraints(minWidth: 46),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: isDarkPage
-                ? Colors.black.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: borderColor.withValues(alpha: 0.55),
-              width: 0.7,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            textDirection: TextDirection.rtl,
-            children: [
-              Text(
-                label,
-                style: AppTypography.uiBody(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.deepGold,
-                ).copyWith(height: 1.05),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                value,
-                textDirection: TextDirection.ltr,
-                style: AppTypography.uiBody(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: textColor,
-                ).copyWith(height: 1.05),
-              ),
-            ],
-          ),
-        );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-            palette.accentGold.withValues(alpha: isDarkPage ? 0.24 : 0.28),
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor,
-          width: 1.1,
-        ),
-      ),
-      child: Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          badge('ترتيبها', '$chapterId'),
-          const SizedBox(width: 6),
-          Icon(
-            Icons.auto_awesome,
-            size: 13,
-            color: palette.deepGold.withValues(alpha: 0.88),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'سُورَةُ $surahName',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.thuluth(
-                    fontSize: 22,
-                    color: textColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Icon(
-            Icons.auto_awesome,
-            size: 13,
-            color: palette.deepGold.withValues(alpha: 0.88),
-          ),
-          const SizedBox(width: 6),
-          badge('آياتها', '$versesCount'),
-        ],
       ),
     );
   }

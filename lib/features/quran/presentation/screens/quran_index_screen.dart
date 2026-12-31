@@ -5,6 +5,7 @@ import '../../../../core/design_system.dart';
 import '../../../../core/theme_service.dart';
 import '../../../../shared/scaffold_with_background.dart';
 import '../../data/medina_pages.dart';
+import '../../data/services/warsh_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
 import '../providers/quran_providers.dart';
 import '../widgets/quran_theme_palette.dart';
@@ -176,6 +177,10 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
   }
 
   int? _startPageForChapter(int chapterId) {
+    final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+    if (isWarsh && WarshPageService.instance.isInitialized) {
+      return WarshPageService.instance.startPageForSurah(chapterId);
+    }
     if (chapterId < 1 || chapterId > _surahStartPages.length) return null;
     return _surahStartPages[chapterId - 1];
   }
@@ -188,6 +193,12 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
       vsync: this,
       initialIndex: widget.initialTabIndex.clamp(0, 3),
     );
+    Future.microtask(() async {
+      if (ref.read(quranReadingSettingsProvider).isWarsh) {
+        await WarshPageService.instance.ensureInitialized();
+        if (mounted) setState(() {});
+      }
+    });
   }
 
   @override
@@ -210,6 +221,12 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
       );
       return;
     }
+    final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+    if (isWarsh && WarshPageService.instance.isInitialized) {
+      final wTarget = WarshPageService.instance.startOfPage(page);
+      _selectAndClose(wTarget.chapterId, '${wTarget.chapterId}:${wTarget.verse}');
+      return;
+    }
     final target = MedinaPages.startOf(page);
     _selectAndClose(target.chapterId, '${target.chapterId}:${target.verse}');
   }
@@ -222,6 +239,9 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
   @override
   Widget build(BuildContext context) {
     final chaptersAsync = ref.watch(quranChaptersProvider);
+    final isWarsh = ref.watch(
+      quranReadingSettingsProvider.select((s) => s.isWarsh),
+    );
 
     return ListenableBuilder(
       listenable: ThemeService(),
@@ -439,7 +459,15 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
                                             ),
                                             const SizedBox(width: 8),
                                             Text(
-                                              _versesCountLabel(c.versesCount),
+                                              _versesCountLabel(
+                                                isWarsh &&
+                                                        WarshPageService
+                                                            .instance
+                                                            .isInitialized
+                                                    ? WarshPageService.instance
+                                                        .ayahCountForSurah(c.id)
+                                                    : c.versesCount,
+                                              ),
                                               style: AppTypography.uiBody(
                                                 fontSize: 12,
                                                 color: palette.textSecondary,
@@ -508,6 +536,11 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
                           final j = _juzStarts[index];
                           final hizb1 = (j.juz - 1) * 2 + 1;
                           final hizb2 = hizb1 + 1;
+                          final displayPage = isWarsh &&
+                                  WarshPageService.instance.isInitialized
+                              ? WarshPageService.instance
+                                  .pageForSurahAndVerse(j.chapterId, j.verse)
+                              : j.page;
                           return _IndexDoubleGoldCard(
                             palette: palette,
                             onTap: () => _selectAndClose(
@@ -559,7 +592,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
                                     ),
                                   ),
                                   child: Text(
-                                    'ص ${j.page}',
+                                    'ص $displayPage',
                                     style: AppTypography.uiBody(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -580,6 +613,11 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (_, index) {
                           final h = _hizbStarts[index];
+                          final displayPage = isWarsh &&
+                                  WarshPageService.instance.isInitialized
+                              ? WarshPageService.instance
+                                  .pageForSurahAndVerse(h.chapterId, h.verse)
+                              : h.page;
                           return _IndexDoubleGoldCard(
                             palette: palette,
                             onTap: () => _selectAndClose(
@@ -631,7 +669,7 @@ class _QuranIndexScreenState extends ConsumerState<QuranIndexScreen>
                                     ),
                                   ),
                                   child: Text(
-                                    'ص ${h.page}',
+                                    'ص $displayPage',
                                     style: AppTypography.uiBody(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,

@@ -7,6 +7,7 @@ import '../../../core/theme_service.dart';
 import '../../quran/domain/entities/quran_entities.dart';
 import '../../quran/presentation/providers/quran_providers.dart';
 import '../../quran/presentation/widgets/quran_theme_palette.dart';
+import '../data/everyayah_reciters.dart';
 import '../services/quran_audio_service.dart';
 
 /// Panneau avancé `التلاوة الصوتية` pour l'écoute, la mémorisation et la révision.
@@ -226,9 +227,25 @@ class _RecitationPanelSheetState extends ConsumerState<RecitationPanelSheet> {
                     data: (ayahReciters) {
                       final chapterReciters =
                           chapterRecitersAsync.value ?? const [];
-                      final available = ayahReciters.isNotEmpty
+                      final rawAvailable = ayahReciters.isNotEmpty
                           ? ayahReciters
                           : chapterReciters;
+                      // فصل صارم بين القرّاء حسب الرواية المفعّلة:
+                      // في مصحف ورش: قرّاء ورش فقط؛ وفي مصحف حفص: قرّاء حفص فقط.
+                      final filteredByRiwaya = settings.isWarsh
+                          ? [
+                              ...rawAvailable.where((r) =>
+                                  EveryAyahReciters.isQuranHubWarsh(r.id)),
+                              ...rawAvailable.where((r) =>
+                                  !EveryAyahReciters.isQuranHubWarsh(r.id) &&
+                                  EveryAyahReciters.isWarsh(r)),
+                            ]
+                          : rawAvailable
+                              .where((r) => !EveryAyahReciters.isWarsh(r))
+                              .toList(growable: false);
+                      final available = filteredByRiwaya.isNotEmpty
+                          ? filteredByRiwaya
+                          : rawAvailable;
                       if (available.isEmpty) {
                         return Container(
                           padding: const EdgeInsets.all(14),
@@ -246,11 +263,18 @@ class _RecitationPanelSheetState extends ConsumerState<RecitationPanelSheet> {
                         );
                       }
 
+                      final requestedId =
+                          _selectedReciterId ?? settings.selectedReciterId;
                       final activeReciter = available.firstWhere(
-                        (r) =>
-                            r.id ==
-                            (_selectedReciterId ?? settings.selectedReciterId),
-                        orElse: () => available.first,
+                        (r) => r.id == requestedId,
+                        orElse: () => settings.isWarsh
+                            ? available.firstWhere(
+                                (r) =>
+                                    r.id ==
+                                    EveryAyahReciters.defaultQuranHubWarshId,
+                                orElse: () => available.first,
+                              )
+                            : available.first,
                       );
                       final riwayaLabel =
                           (activeReciter.style != null &&

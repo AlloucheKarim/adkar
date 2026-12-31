@@ -575,6 +575,11 @@ class QuranAudioService {
       final List<QuranRecitationAudio> audios;
       if (EveryAyahReciters.isHusaryWarsh(reciter.id)) {
         audios = await EveryAyahReciters.fetchHusaryWarshAudios(chapterId);
+      } else if (EveryAyahReciters.isQuranHubWarsh(reciter.id)) {
+        audios = await EveryAyahReciters.fetchQuranHubWarshAudios(
+          reciter.id,
+          chapterId,
+        );
       } else if (EveryAyahReciters.isEveryAyahId(reciter.id)) {
         final fallbackCount = ch?.versesCount ??
             (chapterId == 1
@@ -639,6 +644,78 @@ class QuranAudioService {
         }
       }
 
+      await _playQueueIndex(_queueIndex, sessionToken);
+    } catch (e) {
+      if (sessionToken != _playbackSessionToken) return;
+      _updateState(
+        _state.copyWith(
+          isLoading: false,
+          isPlaying: false,
+          errorMessage: e is QuranException
+              ? e.message
+              : 'تعذّر تشغيل التلاوة الصوتية.',
+        ),
+      );
+    }
+  }
+
+  /// يشغّل قائمة آيات جاهزة مباشرةً عبر المشغّل الموحّد (مفيد لمعاينة ورش أو قوائم خارجية).
+  Future<void> playDirectQueue({
+    required int chapterId,
+    required String chapterName,
+    required int reciterId,
+    required String reciterName,
+    required List<QuranRecitationAudio> queue,
+    int startIndex = 0,
+  }) async {
+    if (queue.isEmpty) return;
+    await AudioExclusivity.claim(this, stop);
+    _playbackSessionToken++;
+    final sessionToken = _playbackSessionToken;
+    _pauseTimer?.cancel();
+    _pendingPauseAction = null;
+    _currentOfflineFilePath = null;
+    _trackArmed = false;
+    _stopRequested = false;
+
+    _chapterNamesCache[chapterId] = chapterName;
+    final safeIndex = startIndex.clamp(0, queue.length - 1);
+    final first = queue[safeIndex];
+    _hasActiveRepeatConfig = false;
+    _repeatConfig = RecitationRepeatConfig(
+      startChapterId: chapterId,
+      startVerse: verseNumberFromKey(first.verseKey),
+    );
+    _currentVerseRepeatCount = 1;
+    _currentRangeRepeatCount = 1;
+    _currentQueue = queue;
+    _queueIndex = safeIndex;
+
+    await _ensureAudioSession();
+    _updateState(
+      _state.copyWith(
+        isLoading: true,
+        isPlaying: false,
+        isPausingBetweenRepeats: false,
+        chapterId: chapterId,
+        chapterName: chapterName,
+        verseKey: first.verseKey,
+        reciterId: reciterId,
+        reciterName: reciterName,
+        position: Duration.zero,
+        duration: Duration.zero,
+        isOfflineSource: false,
+        currentVerseRepeat: 1,
+        totalVerseRepeats: 1,
+        currentRangeRepeat: 1,
+        totalRangeRepeats: 1,
+        queueLength: queue.length,
+        queueIndex: safeIndex,
+        clearError: true,
+      ),
+    );
+
+    try {
       await _playQueueIndex(_queueIndex, sessionToken);
     } catch (e) {
       if (sessionToken != _playbackSessionToken) return;

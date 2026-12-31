@@ -54,6 +54,26 @@ class QuranCreditsScreen extends StatelessWidget {
       icon: Icons.radio_rounded,
     ),
     _CreditSource(
+      name: 'مصحف ورش عن نافع (open-quran-view / KFGQPC Warsh 3.0)',
+      role:
+          'بيانات الـ 604 صفحات (6214 آية) وقواعد التجويد الملوّنة برواية ورش من طريق الأزرق (QUD phonemizer).',
+      url: 'https://github.com/adelpro/open-quran-view',
+      icon: Icons.auto_stories_rounded,
+    ),
+    _CreditSource(
+      name: 'خط Noto Naskh Arabic (Google Fonts / OFL)',
+      role: 'الخط العربي المعتمد لعرض صفحات مصحف ورش بوضوح عالٍ.',
+      url: 'https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic',
+      icon: Icons.text_fields_rounded,
+    ),
+    _CreditSource(
+      name: 'QuranHub API',
+      role:
+          'تلاوات ورش عن نافع آية بآية المتوافقة مع ترقيم 6214 آية لعدد من القراء (العيون الكوشي، بلعالية، الدغوش، الحصري، عبد الباسط، الجزائري).',
+      url: 'https://api.quranhub.com',
+      icon: Icons.headphones_rounded,
+    ),
+    _CreditSource(
       name: 'QuranEnc (المختصر في التفسير — الفرنسية)',
       role:
           'المصدر المفتوح المعتمد لعرض تفسير «المختصر في التفسير» باللغة الفرنسية.',

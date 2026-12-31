@@ -285,7 +285,9 @@ class QuranWirdSheet extends ConsumerWidget {
                                         Directionality(
                                           textDirection: TextDirection.ltr,
                                           child: Text(
-                                            '${wird.pagesRead} / $goal',
+                                            done
+                                                ? '$goal / $goal'
+                                                : '${wird.pagesRead} / $goal',
                                             style: AppTypography.phonetic(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
@@ -336,6 +338,16 @@ class QuranWirdSheet extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
+                                    if (done && wird.pagesRead > goal) ...[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'إجمالي الصفحات المقروءة اليوم: ${wird.pagesRead} صفحة',
+                                        style: AppTypography.uiBody(
+                                          fontSize: 11.2,
+                                          color: palette.textSecondary,
+                                        ),
+                                      ),
+                                    ],
                                     const SizedBox(height: 12),
                                     // زر واضح لإنهاء قراءة الورد اليوم
                                     if (!done)

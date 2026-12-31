@@ -156,25 +156,6 @@ class _NotificationsSettingsScreenState
     }
   }
 
-  Future<void> _sendPreview() async {
-    if (kIsWeb) {
-      _showSnack(
-        'نسيم طمأنينة لقلبك 🌸 — هكذا ستصلك التذكيرات اللطيفة على الهاتف.',
-      );
-      return;
-    }
-    final sent = await NotificationService().sendTestNotification();
-    if (!mounted) return;
-    if (sent) {
-      _showSnack('تم إرسال تنبيه تجريبي لطيف ✨');
-    } else {
-      _showSnack(
-        'يرجى السماح بالإشعارات أولا',
-        isWarning: true,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -234,124 +215,10 @@ class _NotificationsSettingsScreenState
                               height: 24,
                               fit: BoxFit.contain,
                             ),
-                            const SizedBox(height: 10),
-                            _VintageCard(
-                              isNightMode: isNightMode,
-                              goldOuter: goldOuter,
-                              goldInner: goldInner,
-                              padding: const EdgeInsets.all(16),
-                              child: Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: const Color(0xFFF4C6D7)
-                                                .withValues(
-                                              alpha: isNightMode ? 0.18 : 0.42,
-                                            ),
-                                            border: Border.all(
-                                              color: goldOuter.withValues(
-                                                alpha: 0.55,
-                                              ),
-                                              width: 0.9,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons
-                                                .notifications_active_outlined,
-                                            color: isNightMode
-                                                ? const Color(0xFFE6C98A)
-                                                : const Color(0xFF9E6A77),
-                                            size: 22,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'تَذْكِيرٌ هَادِئٌ يُرَافِقُكِ دُونَ إِزْعَاجٍ',
-                                                style: AppTypography.header(
-                                                  fontSize: 16.5,
-                                                  color: primaryColor,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                kIsWeb
-                                                    ? 'تُحْفَظُ تَفْضِيلَاتُكِ هُنَا وَتَعْمَلُ التَّنْبِيهَاتُ عَلَى Android وَ iOS.'
-                                                    : 'رَسَائِلُ دَافِئَةٌ تَعْمَلُ حَتَّى دُونَ اتِّصَالٍ بِالْإِنْتَرْنِتِ.',
-                                                style: AppTypography.uiBody(
-                                                  fontSize: 12.5,
-                                                  color: secondaryColor,
-                                                ).copyWith(height: 1.35),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    if (kDebugMode) ...[
-                                      const SizedBox(height: 14),
-                                      SizedBox(
-                                        width: double.infinity,
-                                        height: 42,
-                                        child: OutlinedButton.icon(
-                                          onPressed: _sendPreview,
-                                          icon: Icon(
-                                            Icons.auto_awesome_outlined,
-                                            size: 17,
-                                            color: isNightMode
-                                                ? const Color(0xFFE6C98A)
-                                                : const Color(0xFF8B652E),
-                                          ),
-                                          label: Text(
-                                            'تَجْرِبَةُ تَنْبِيهٍ لَطِيفٍ',
-                                            style: AppTypography.uiBody(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: isNightMode
-                                                  ? const Color(0xFFE6C98A)
-                                                  : const Color(0xFF7A5626),
-                                            ),
-                                          ),
-                                          style: OutlinedButton.styleFrom(
-                                            backgroundColor: isNightMode
-                                                ? const Color(0xFFE6C98A)
-                                                    .withValues(alpha: 0.08)
-                                                : const Color(0xFFF9F1E4)
-                                                    .withValues(alpha: 0.72),
-                                            side: BorderSide(
-                                              color: goldOuter.withValues(
-                                                alpha: 0.70,
-                                              ),
-                                              width: 1.0,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(18),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
 
                       // القسم الأول: تنبيهات الصلوات
                       _staggered(

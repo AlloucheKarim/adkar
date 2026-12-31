@@ -260,7 +260,100 @@ class EveryAyahReciters {
       ),
       folder: 'warsh/warsh_yassin_al_jazaery_64kbps',
     ),
+
+    // --- ورش عن نافع عبر QuranHub (متوافق مع ترقيم 6214 آية بدقة) ---
+    (
+      reciter: QuranReciter(
+        id: -3101,
+        name: 'العيون الكوشي (ورش)',
+        arabicName: 'العيون الكوشي (ورش)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3102,
+        name: 'رشيد بلعالية (ورش)',
+        arabicName: 'رشيد بلعالية (ورش)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3103,
+        name: 'عبد الكريم الدغوش (ورش)',
+        arabicName: 'عبد الكريم الدغوش (ورش)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3104,
+        name: 'محمد عبد الكريم (ورش)',
+        arabicName: 'محمد عبد الكريم (ورش)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3105,
+        name: 'محمود خليل الحصري — ورش (QuranHub)',
+        arabicName: 'محمود خليل الحصري — ورش (QuranHub)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3106,
+        name: 'عبد الباسط عبد الصمد — ورش (QuranHub)',
+        arabicName: 'عبد الباسط عبد الصمد — ورش (QuranHub)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
+    (
+      reciter: QuranReciter(
+        id: -3107,
+        name: 'ياسين الجزائري — ورش (QuranHub)',
+        arabicName: 'ياسين الجزائري — ورش (QuranHub)',
+        style: 'ورش عن نافع • QuranHub',
+        scope: RecitationScope.ayah,
+        languageName: 'arabic',
+      ),
+      folder: '',
+    ),
   ];
+
+  /// خريطة معرّفات قرّاء ورش عبر `api.quranhub.com/v1/` (تتطابق مع عدّ آيات ورش: البقرة = 285).
+  static const Map<int, String> _quranHubWarshSlugs = {
+    -3101: 'ar.alkouchi.warsh',
+    -3102: 'ar.belalya.warsh',
+    -3103: 'ar.aldaghoush.warsh',
+    -3104: 'ar.muhammadabdulkareem.warsh',
+    -3105: 'ar.husary.warsh',
+    -3106: 'ar.abdulsamad.warsh',
+    -3107: 'ar.aljazairi.warsh',
+  };
+
+  /// معرّف القارئ الافتراضي لمصحف ورش (العيون الكوشي عبر QuranHub).
+  static const int defaultQuranHubWarshId = -3101;
 
   /// معرّف مستقل لـ «محمود خليل الحصري (ورش)» عبر توقيت الآيات الرسمي من `mp3quran.net`.
   static const int husaryWarshId = -2104;
@@ -279,12 +372,90 @@ class EveryAyahReciters {
       _entries.map((e) => e.reciter).toList(growable: false);
 
   static bool isEveryAyahId(int reciterId) =>
-      reciterId != husaryWarshId && _entries.any((e) => e.reciter.id == reciterId);
+      reciterId != husaryWarshId &&
+      !isQuranHubWarsh(reciterId) &&
+      _entries.any((e) => e.reciter.id == reciterId);
 
   static bool isHusaryWarsh(int reciterId) => reciterId == husaryWarshId;
 
+  static bool isQuranHubWarsh(int reciterId) =>
+      _quranHubWarshSlugs.containsKey(reciterId);
+
   static bool isWarsh(QuranReciter reciter) =>
       (reciter.style ?? '').contains('ورش');
+
+  /// يجلب روابط التلاوة آية بآية من `api.quranhub.com/v1/` المتطابقة مع ترقيم مصحف ورش
+  /// مع حفظها محلياً في `SharedPreferences` لتسريع التشغيل اللاحق.
+  static Future<List<QuranRecitationAudio>> fetchQuranHubWarshAudios(
+    int reciterId,
+    int chapterId,
+  ) async {
+    final slug = _quranHubWarshSlugs[reciterId];
+    if (slug == null) return const [];
+    final cacheKey = 'qhub_warsh_a_${reciterId}_$chapterId';
+
+    List<dynamic>? rawAyahs;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(cacheKey);
+      if (cached != null && cached.isNotEmpty) {
+        final decoded = jsonDecode(cached);
+        if (decoded is List && decoded.isNotEmpty) rawAyahs = decoded;
+      }
+    } catch (_) {}
+
+    if (rawAyahs == null) {
+      final resp = await _dio.get<dynamic>(
+        'https://api.quranhub.com/v1/surah/$chapterId/$slug',
+      );
+      if (resp.statusCode == 200 && resp.data != null) {
+        final decoded = resp.data is String
+            ? jsonDecode(resp.data as String)
+            : resp.data;
+        final ayahs = decoded is Map && decoded['data'] is Map
+            ? (decoded['data'] as Map)['ayahs']
+            : null;
+        if (ayahs is List && ayahs.isNotEmpty) {
+          final compact = <Map<String, dynamic>>[];
+          for (final item in ayahs) {
+            if (item is! Map) continue;
+            final n = item['numberInSurah'];
+            final u = item['audio'];
+            if (n != null && u is String && u.isNotEmpty) {
+              compact.add({'n': n, 'u': u});
+            }
+          }
+          if (compact.isNotEmpty) {
+            rawAyahs = compact;
+            SharedPreferences.getInstance()
+                .then((p) => p.setString(cacheKey, jsonEncode(compact)))
+                .ignore();
+          }
+        }
+      }
+    }
+
+    if (rawAyahs == null || rawAyahs.isEmpty) return const [];
+    final result = <QuranRecitationAudio>[];
+    for (final item in rawAyahs) {
+      if (item is! Map) continue;
+      final rawN = item['n'] ?? item['numberInSurah'];
+      final numInSurah = rawN is int ? rawN : int.tryParse('$rawN');
+      final url = (item['u'] ?? item['audio'])?.toString();
+      if (numInSurah != null && url != null && url.isNotEmpty) {
+        result.add(
+          QuranRecitationAudio(
+            id: reciterId * 100000 + chapterId * 1000 + numInSurah,
+            reciterId: reciterId,
+            chapterId: chapterId,
+            verseKey: '$chapterId:$numInSurah',
+            audioUrl: url,
+          ),
+        );
+      }
+    }
+    return result;
+  }
 
   /// يجلب توقيت الآيات بالمللي ثانية للشيخ محمود خليل الحصري (ورش عن نافع)
   /// من `mp3quran.net/api/v3/ayat_timing` ويحفظها محلياً لتشغيل كل آية بدقة مع التكرار.

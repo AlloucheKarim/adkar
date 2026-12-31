@@ -4,6 +4,7 @@ import '../../core/design_system.dart';
 import '../../core/models.dart';
 import '../../core/repository.dart';
 import '../../shared/scaffold_with_background.dart';
+import '../../shared/vintage_action_icons.dart';
 import '../dhikr_detail/dhikr_detail_screen.dart';
 import '../../core/progress_service.dart';
 import '../../core/transitions.dart';
@@ -584,10 +585,9 @@ class _DhikrCardState extends State<_DhikrCard> {
                         );
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: accentColor.withValues(alpha: 0.72),
@@ -599,21 +599,19 @@ class _DhikrCardState extends State<_DhikrCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'فضل الذكر',
+                              'فَضْلُ الذِّكْرِ',
                               style: AppTypography.arabic(fontSize: 11.5).copyWith(
                                 color: widget.isNightMode
                                     ? accentColor
                                     : const Color(0xFF7D5F57),
                                 fontWeight: FontWeight.w600,
+                                height: 1.2,
                               ),
                             ),
                             const SizedBox(width: 5),
-                            Icon(
-                              Icons.auto_stories_outlined,
-                              size: 15,
-                              color: widget.isNightMode
-                                  ? accentColor
-                                  : const Color(0xFFA0793C),
+                            VintageScrollSealIcon(
+                              size: 17,
+                              isNightMode: widget.isNightMode,
                             ),
                           ],
                         ),
@@ -659,10 +657,9 @@ class _DhikrCardState extends State<_DhikrCard> {
                       borderRadius: BorderRadius.circular(14),
                       onTap: _toggleLanguage,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: accentColor.withValues(alpha: 0.72),
@@ -674,21 +671,19 @@ class _DhikrCardState extends State<_DhikrCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'ترجمة',
+                              'تَرْجَمَة',
                               style: AppTypography.arabic(fontSize: 11.5).copyWith(
                                 color: widget.isNightMode
                                     ? accentColor
                                     : const Color(0xFF7D5F57),
                                 fontWeight: FontWeight.w600,
+                                height: 1.2,
                               ),
                             ),
                             const SizedBox(width: 5),
-                            Icon(
-                              Icons.translate_rounded,
-                              size: 15,
-                              color: widget.isNightMode
-                                  ? accentColor
-                                  : const Color(0xFFA0793C),
+                            VintageQuillIcon(
+                              size: 17,
+                              isNightMode: widget.isNightMode,
                             ),
                           ],
                         ),

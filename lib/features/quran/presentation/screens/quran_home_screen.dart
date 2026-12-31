@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +8,6 @@ import '../../../../core/storage/quran_preferences_store.dart';
 import '../../../../core/theme_service.dart';
 import '../../../../core/transitions.dart';
 import '../../../../shared/scaffold_with_background.dart';
-import '../../../ayah_messages/presentation/providers/ayah_messages_providers.dart';
 import '../../../ayah_messages/presentation/screens/ayah_messages_screen.dart';
 import '../../../hifz/presentation/providers/hifz_providers.dart';
 import '../../../hifz/presentation/screens/hifz_home_screen.dart';
@@ -19,6 +19,7 @@ import '../../../quran_sync/presentation/sync_status_screen.dart';
 import '../../../quran_sync/services/content_sync_service.dart';
 import '../../../quran_tafsir/presentation/tafsir_library_screen.dart';
 import '../../data/medina_pages.dart';
+import '../../data/services/warsh_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
 import '../providers/quran_providers.dart';
 import '../widgets/quran_theme_palette.dart';
@@ -100,11 +101,19 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
   Future<void> _navigateToTarget(
     ({int chapterId, String? verseKey}) target,
   ) async {
+    final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
     final chapter =
         await ref.read(quranRepositoryProvider).getChapterById(target.chapterId);
     if (!mounted) return;
     if (chapter != null) {
       _openChapter(chapter, initialVerseKey: target.verseKey);
+    } else if (isWarsh) {
+      await WarshPageService.instance.ensureInitialized();
+      if (!mounted) return;
+      _openChapter(
+        WarshPageService.instance.chapterEntity(target.chapterId),
+        initialVerseKey: target.verseKey,
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -120,13 +129,15 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
   Widget build(BuildContext context) {
     final chaptersAsync = ref.watch(quranChaptersProvider);
     final progressAsync = ref.watch(quranReadingProgressProvider);
-    final statsAsync = ref.watch(quranCachedStatsProvider);
     final syncEventAsync = ref.watch(syncProgressStreamProvider);
     final wirdAsync = ref.watch(quranTodayWirdProvider);
     final khatmaPlan = ref.watch(
       quranReadingSettingsProvider.select((s) => s.khatmaPlan),
     );
     final hifzState = ref.watch(hifzPlansProvider);
+    final isWarsh = ref.watch(
+      quranReadingSettingsProvider.select((s) => s.isWarsh),
+    );
     final apiConfigured = ref.watch(quranApiClientProvider).isConfigured;
 
     return ListenableBuilder(
@@ -151,6 +162,44 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                         onTap: () => Navigator.pop(context),
                       ),
                       const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          color: palette.cardBackground.withValues(alpha: 0.90),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: palette.goldBorder.withValues(alpha: 0.52),
+                            width: 0.9,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _HomeRiwayaChip(
+                              label: 'حفص',
+                              selected: !isWarsh,
+                              palette: palette,
+                              onTap: () => ref
+                                  .read(quranReadingSettingsProvider.notifier)
+                                  .setRiwaya(MushafRiwaya.hafs),
+                            ),
+                            _HomeRiwayaChip(
+                              label: 'ورش',
+                              selected: isWarsh,
+                              palette: palette,
+                              onTap: () async {
+                                await ref
+                                    .read(quranReadingSettingsProvider.notifier)
+                                    .setRiwaya(MushafRiwaya.warsh);
+                                await WarshPageService.instance
+                                    .ensureInitialized();
+                                if (mounted) setState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
                       _TopIconBubble(
                         palette: palette,
                         icon: Icons.manage_search_rounded,
@@ -160,21 +209,6 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                           BookPageRoute(page: const QuranSearchScreen()),
                         ),
                       ),
-                      if (kDebugMode) ...[
-                        const SizedBox(width: 8),
-                        _TopIconBubble(
-                          palette: palette,
-                          icon: Icons.sync_rounded,
-                          tooltip: 'المزامنة',
-                          showDot: (statsAsync.value?.chapters ?? 0) < 114,
-                          onTap: () => Navigator.push(
-                            context,
-                            BookPageRoute(
-                              page: const QuranSyncStatusScreen(),
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -194,6 +228,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                                 khatmaPlan:
                                     khatmaPlan.active ? khatmaPlan : null,
                                 progress: progressAsync.value,
+                                isWarsh: isWarsh,
                                 onTapWird: () {
                                   showModalBottomSheet<void>(
                                     context: context,
@@ -218,15 +253,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                                     ? null
                                     : () async {
                                         final p = progressAsync.value!;
-                                        final chapter = await ref
-                                            .read(quranRepositoryProvider)
-                                            .getChapterById(p.lastChapterId);
-                                        if (chapter != null && mounted) {
-                                          _openChapter(
-                                            chapter,
-                                            initialVerseKey: p.lastVerseKey,
-                                          );
-                                        }
+                                        await _navigateToTarget(
+                                          (
+                                            chapterId: p.lastChapterId,
+                                            verseKey: p.lastVerseKey,
+                                          ),
+                                        );
                                       },
                               ),
                               const SizedBox(height: 16),
@@ -253,7 +285,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                                     child: _QuickShortcutTile(
                                       palette: palette,
                                       icon: Icons.bookmark_rounded,
-                                      label: 'المفضلة',
+                                      label: 'العلامات',
                                       onTap: () => Navigator.push(
                                         context,
                                         BookPageRoute(
@@ -305,27 +337,17 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                               ),
                               const SizedBox(height: 14),
                               // بطاقة موحّدة على هيئة «دفتر مفتوح» تجمع رحلتي مع القرآن وآية ورسالة
-                              Consumer(
-                                builder: (context, innerRef, _) {
-                                  final daily = innerRef
-                                      .watch(todayAyahMessageProvider)
-                                      .value;
-                                  final snippet = daily?.message.heartMessage ??
-                                      'رسالة قرآنية يومية لطمأنينة قلبكِ';
+                              Builder(
+                                builder: (context) {
                                   final activePlan = hifzState.selectedPlan;
                                   final ratio = hifzState
                                       .globalStats.completionRatio
                                       .clamp(0.0, 1.0);
-                                  final pct = (ratio * 100).round();
 
                                   return _OpenBookJourneyCard(
                                     palette: palette,
-                                    hifzSubtitle: activePlan != null
-                                        ? '${activePlan.name} • \u2066$pct%\u2069'
-                                        : 'خطة حفظ مخصّصة ومراجعة هادئة',
                                     hifzProgress:
                                         activePlan != null ? ratio : null,
-                                    messageSnippet: snippet,
                                     onTapHifz: () => Navigator.push(
                                       context,
                                       BookPageRoute(
@@ -401,9 +423,9 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                               Row(
                                 children: [
                                   for (final item in const [
-                                    (id: 18, label: 'الْكَهْفِ'),
-                                    (id: 67, label: 'الْمُلْكِ'),
-                                    (id: 56, label: 'الْوَاقِعَةِ'),
+                                    (id: 18, label: 'الْكَهْف'),
+                                    (id: 67, label: 'الْمُلْك'),
+                                    (id: 56, label: 'الْوَاقِعَة'),
                                     (id: 36, label: 'يٰس'),
                                   ])
                                     Expanded(
@@ -576,7 +598,12 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                           final filtered = q.isEmpty
                               ? chapters
                               : chapters.where((c) {
+                                  final vocalized =
+                                      WarshPageService.surahNameWithTashkil(
+                                    c.id,
+                                  );
                                   return c.nameArabic.contains(_filterQuery) ||
+                                      vocalized.contains(_filterQuery) ||
                                       c.nameSimple.toLowerCase().contains(q) ||
                                       (c.nameFrench?.toLowerCase().contains(q) ??
                                           false) ||
@@ -596,6 +623,7 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
                                     final chapter = filtered[index];
                                     return _ChapterBoutiqueTile(
                                       chapter: chapter,
+                                      isWarsh: isWarsh,
                                       palette: palette,
                                       onTap: () => _openChapter(chapter),
                                     );
@@ -643,13 +671,62 @@ class _QuranHomeScreenState extends ConsumerState<QuranHomeScreen> {
   }
 }
 
+class _HomeRiwayaChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final QuranThemePalette palette;
+  final VoidCallback onTap;
+
+  const _HomeRiwayaChip({
+    required this.label,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isNight = palette.isNightMode;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4.5),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? LinearGradient(
+                    colors: isNight
+                        ? const [Color(0xFFC2955B), Color(0xFF9A6E3C)]
+                        : const [Color(0xFFC99C62), Color(0xFFAE804A)],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.uiBody(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: selected
+                  ? const Color(0xFFFFFAF3)
+                  : palette.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TopIconBubble extends StatelessWidget {
   final QuranThemePalette palette;
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool forceLtrIcon;
-  final bool showDot;
 
   const _TopIconBubble({
     required this.palette,
@@ -657,7 +734,6 @@ class _TopIconBubble extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.forceLtrIcon = false,
-    this.showDot = false,
   });
 
   @override
@@ -691,19 +767,6 @@ class _TopIconBubble extends StatelessWidget {
                         child: iconWidget,
                       )
                     : iconWidget,
-                if (showDot)
-                  Positioned(
-                    top: 7,
-                    right: 7,
-                    child: Container(
-                      width: 6.5,
-                      height: 6.5,
-                      decoration: BoxDecoration(
-                        color: palette.deepGold,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -713,13 +776,14 @@ class _TopIconBubble extends StatelessWidget {
   }
 }
 
-/// بطاقة ترحيبية أنثوية فاخرة وملمومة تدمج حلقة الورد/الختمة واختصار متابعة القراءة.
+/// بطاقة ترحيبية أنثوية فاخرة بهيئة «مذكّرة الحرير» مع خط الثلث للفظ القرآن الكريم.
 class _FeminineQuranHeroCard extends StatelessWidget {
   final QuranThemePalette palette;
   final SyncProgressEvent? syncEvent;
   final QuranWirdSummary? wird;
   final QuranKhatmaPlan? khatmaPlan;
   final QuranReadingProgress? progress;
+  final bool isWarsh;
   final VoidCallback? onTapWird;
   final VoidCallback? onTapResume;
 
@@ -729,151 +793,190 @@ class _FeminineQuranHeroCard extends StatelessWidget {
     required this.wird,
     this.khatmaPlan,
     this.progress,
+    this.isWarsh = false,
     this.onTapWird,
     this.onTapResume,
   });
 
+  int _resolvePageNumber(QuranReadingProgress p) {
+    if (isWarsh && WarshPageService.instance.isInitialized) {
+      final wp = WarshPageService.instance.pageForVerse(p.lastVerseKey);
+      if (wp != null) return wp;
+    }
+    final parts = p.lastVerseKey.split(':');
+    final chId = int.tryParse(parts.first) ?? p.lastChapterId;
+    final verse = parts.length > 1 ? (int.tryParse(parts[1]) ?? 1) : 1;
+    int resolved = 1;
+    for (int i = 0; i < MedinaPages.starts.length; i++) {
+      final s = MedinaPages.starts[i];
+      if (s.chapterId < chId || (s.chapterId == chId && s.verse <= verse)) {
+        resolved = i + 1;
+      } else {
+        break;
+      }
+    }
+    return resolved;
+  }
+
+  String _cleanSurahName(QuranReadingProgress p) {
+    final raw = (p.chapterNameAr ?? 'سورة ${p.lastChapterId}').trim();
+    if (raw.startsWith('سورة ')) return raw.substring(5).trim();
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isSyncing = syncEvent?.isRunning ?? false;
+    final isNight = palette.isNightMode;
+    final read = wird?.pagesRead ?? 0;
+    final goal = wird?.goalPages ?? 2;
+    final done = read >= goal && goal > 0;
+    final goldInk =
+        isNight ? const Color(0xFFDAB47B) : const Color(0xFFB98B52);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         gradient: palette.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: palette.goldBorder, width: 1.15),
+        border: Border.all(
+          color: palette.goldBorder.withValues(alpha: isNight ? 0.55 : 0.85),
+          width: 1.15,
+        ),
         boxShadow: palette.softShadow,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(25),
         child: Stack(
           children: [
+            // إطار داخلي ذهبي مزدوج رقيق
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: palette.goldBorder.withValues(alpha: 0.28),
-                    width: 0.8,
-                  ),
-                ),
-              ),
-            ),
-            if (!palette.isNightMode)
-              Positioned(
-                bottom: -10,
-                left: -10,
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.28,
-                    child: Image.asset(
-                      'assets/images/day_rose_corner.png',
-                      width: 78,
-                      height: 62,
-                      fit: BoxFit.contain,
+              child: IgnorePointer(
+                child: Container(
+                  margin: const EdgeInsets.all(3.5),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(21.5),
+                    border: Border.all(
+                      color: palette.goldBorder
+                          .withValues(alpha: isNight ? 0.28 : 0.48),
+                      width: 0.9,
                     ),
                   ),
                 ),
               ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: Row(
+            ),
+            // شريط حريري وردي صغير يتدلّى من أعلى اليسار
+            Positioned(
+              top: 0,
+              left: 20,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  size: const Size(17, 30),
+                  painter: _SilkRibbonPainter(isNight: isNight),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 13, 18, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // زخرفة علوية ناعمة
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'الْقُرْآنُ الْكَرِيمُ',
-                              style: AppTypography.thuluth(
-                                fontSize: 30,
-                                color: palette.textPrimary,
-                              ).copyWith(height: 1.2),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              isSyncing
-                                  ? 'جارٍ مزامنة المصحف…'
-                                  : 'نُورٌ لِقَلْبِكِ وَطُمَأْنِينَةٌ لِيَوْمِكِ',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.uiBody(
-                                fontSize: 12,
-                                color: palette.textSecondary,
-                              ),
-                            ),
-                          ],
+                      CustomPaint(
+                        size: const Size(12, 12),
+                        painter: _GoldRosettePainter(color: goldInk),
+                      ),
+                      const SizedBox(width: 7),
+                      Container(
+                        width: 18,
+                        height: 0.9,
+                        color: goldInk.withValues(alpha: 0.62),
+                      ),
+                      const SizedBox(width: 6),
+                      Transform.rotate(
+                        angle: math.pi / 4,
+                        child: Container(
+                          width: 5.5,
+                          height: 5.5,
+                          color: goldInk,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Tooltip(
-                        message: 'الورد اليومي وخطة الختمة',
-                        child: InkWell(
-                          onTap: onTapWird,
-                          customBorder: const CircleBorder(),
-                          child: Container(
-                            width: 70,
-                            height: 70,
-                            decoration: BoxDecoration(
-                              color: palette.cardBackground
-                                  .withValues(alpha: 0.65),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color:
-                                    palette.goldBorder.withValues(alpha: 0.45),
-                              ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 18,
+                        height: 0.9,
+                        color: goldInk.withValues(alpha: 0.62),
+                      ),
+                      const SizedBox(width: 7),
+                      CustomPaint(
+                        size: const Size(12, 12),
+                        painter: _GoldRosettePainter(color: goldInk),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  // عنوان القرآن الكريم بنفس خط الثلث من البطاقة السابقة
+                  Text(
+                    'الْقُرْآنُ الْكَرِيمُ',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.thuluth(
+                      fontSize: 34,
+                      color: palette.textPrimary,
+                    ).copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    isSyncing
+                        ? 'جارٍ مزامنة المصحف…'
+                        : 'نُورٌ لِقَلْبِكِ وَطُمَأْنِينَةٌ لِيَوْمِكِ',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.uiBody(
+                      fontSize: 11.8,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // خط فاصل ذهبي رقيق يتوسطه معين صغير
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 0.85,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                goldInk.withValues(alpha: 0.0),
+                                goldInk.withValues(alpha: 0.62),
+                              ],
                             ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 60,
-                                  height: 60,
-                                  child: CircularProgressIndicator(
-                                    value: (wird?.progress ?? 0.0)
-                                        .clamp(0.0, 1.0),
-                                    strokeWidth: 4.0,
-                                    strokeCap: StrokeCap.round,
-                                    backgroundColor: palette.blushRose
-                                        .withValues(alpha: 0.45),
-                                    valueColor: AlwaysStoppedAnimation(
-                                      (wird != null &&
-                                              wird!.pagesRead >=
-                                                  wird!.goalPages)
-                                          ? palette.sageText
-                                          : palette.deepGold,
-                                    ),
-                                  ),
-                                ),
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Directionality(
-                                      textDirection: TextDirection.ltr,
-                                      child: Text(
-                                        '${wird?.pagesRead ?? 0}/${wird?.goalPages ?? 2}',
-                                        style: AppTypography.phonetic(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: palette.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      'الوِرْدُ',
-                                      style: AppTypography.uiBody(
-                                        fontSize: 9.8,
-                                        fontWeight: FontWeight.w600,
-                                        color: palette.deepGold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Transform.rotate(
+                          angle: math.pi / 4,
+                          child: Container(
+                            width: 5.5,
+                            height: 5.5,
+                            color: goldInk,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: 0.85,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                goldInk.withValues(alpha: 0.62),
+                                goldInk.withValues(alpha: 0.0),
                               ],
                             ),
                           ),
@@ -881,70 +984,205 @@ class _FeminineQuranHeroCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                if (progress != null && onTapResume != null) ...[
-                  Divider(
-                    height: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: palette.goldBorder.withValues(alpha: 0.30),
-                  ),
-                  InkWell(
-                    onTap: onTapResume,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.menu_book_rounded,
-                            size: 16,
-                            color: palette.deepGold,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'متابعة القراءة',
-                            style: AppTypography.uiBody(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: palette.deepGold,
+                  const SizedBox(height: 10),
+                  // زرا متابعة القراءة وحالة الورد اليومي
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (progress != null && onTapResume != null)
+                        Material(
+                          color: Colors.transparent,
+                          shape: const StadiumBorder(),
+                          child: Ink(
+                            decoration: ShapeDecoration(
+                              shape: const StadiumBorder(),
+                              gradient: LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: isNight
+                                    ? const [
+                                        Color(0xFFC2955B),
+                                        Color(0xFF9A6E3C),
+                                      ]
+                                    : const [
+                                        Color(0xFFC99C62),
+                                        Color(0xFFAE804A),
+                                      ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${progress!.chapterNameAr ?? 'سورة ${progress!.lastChapterId}'} • ${progress!.lastVerseKey}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.uiBody(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: onTapResume,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 7,
+                                ),
+                                child: Text(
+                                  'متابعة ${_cleanSurahName(progress!)} • ص ${_resolvePageNumber(progress!)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.uiBody(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFFFFAF3),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Icon(
-                              Icons.chevron_left_rounded,
-                              size: 18,
-                              color: palette.deepGold,
-                            ),
+                        ),
+                      Material(
+                        color: done ? palette.sagePastel : palette.roseWash,
+                        shape: StadiumBorder(
+                          side: BorderSide(
+                            color: done
+                                ? palette.sageText.withValues(alpha: 0.18)
+                                : palette.goldBorder.withValues(alpha: 0.42),
+                            width: 0.85,
                           ),
-                        ],
+                        ),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: onTapWird,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            child: done
+                                ? Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'وِردكِ مكتمل',
+                                        style: AppTypography.uiBody(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.sageText,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Icon(
+                                        Icons.check_rounded,
+                                        size: 14.5,
+                                        color: palette.sageText,
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'الوِرْدُ',
+                                        style: AppTypography.uiBody(
+                                          fontSize: 11.8,
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.deepGold,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Directionality(
+                                        textDirection: TextDirection.ltr,
+                                        child: Text(
+                                          '$read/$goal',
+                                          style: AppTypography.phonetic(
+                                            fontSize: 11.8,
+                                            fontWeight: FontWeight.w700,
+                                            color: palette.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
-              ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _SilkRibbonPainter extends CustomPainter {
+  final bool isNight;
+
+  const _SilkRibbonPainter({required this.isNight});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(size.width / 2, size.height * 0.78)
+      ..lineTo(0, size.height)
+      ..close();
+
+    final shadowPaint = Paint()
+      ..color = Colors.black.withValues(alpha: isNight ? 0.30 : 0.14)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+    canvas.drawPath(path.shift(const Offset(0, 1.5)), shadowPaint);
+
+    final rect = Offset.zero & size;
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isNight
+            ? const [Color(0xFFC28296), Color(0xFF915468)]
+            : const [Color(0xFFD99BAE), Color(0xFFB57288)],
+      ).createShader(rect);
+    canvas.drawPath(path, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SilkRibbonPainter oldDelegate) =>
+      oldDelegate.isNight != isNight;
+}
+
+class _GoldRosettePainter extends CustomPainter {
+  final Color color;
+
+  const _GoldRosettePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final petalR = size.width * 0.19;
+    final orbit = size.width * 0.25;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+
+    for (int i = 0; i < 6; i++) {
+      final angle = (i * math.pi) / 3;
+      final p = Offset(
+        center.dx + orbit * math.cos(angle),
+        center.dy + orbit * math.sin(angle),
+      );
+      canvas.drawCircle(p, petalR, stroke);
+    }
+    canvas.drawCircle(
+      center,
+      size.width * 0.11,
+      Paint()..color = color.withValues(alpha: 0.7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoldRosettePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _QuickShortcutTile extends StatelessWidget {
@@ -1009,11 +1247,13 @@ class _QuickShortcutTile extends StatelessWidget {
 /// بطاقة سورة نظيفة بإطار واحد ناعم وميدالية دائرية.
 class _ChapterBoutiqueTile extends StatelessWidget {
   final QuranChapter chapter;
+  final bool isWarsh;
   final QuranThemePalette palette;
   final VoidCallback onTap;
 
   const _ChapterBoutiqueTile({
     required this.chapter,
+    this.isWarsh = false,
     required this.palette,
     required this.onTap,
   });
@@ -1072,11 +1312,11 @@ class _ChapterBoutiqueTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      chapter.nameArabic,
+                      WarshPageService.surahNameWithTashkil(chapter.id),
                       style: AppTypography.arabic(
                         fontSize: 20,
                         color: palette.textPrimary,
-                      ).copyWith(height: 1.25),
+                      ).copyWith(height: 1.45),
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -1105,7 +1345,12 @@ class _ChapterBoutiqueTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          _versesCountLabel(chapter.versesCount),
+                          _versesCountLabel(
+                            isWarsh && WarshPageService.instance.isInitialized
+                                ? WarshPageService.instance
+                                    .ayahCountForSurah(chapter.id)
+                                : chapter.versesCount,
+                          ),
                           style: AppTypography.uiBody(
                             fontSize: 11.5,
                             color: palette.textSecondary,
@@ -1260,17 +1505,13 @@ class _EmptyStateCard extends StatelessWidget {
 /// بطاقة أنيقة موحّدة على هيئة «دفتر مفتوح» (خيار 4) متناغمة مع ألوان الصفحة.
 class _OpenBookJourneyCard extends StatelessWidget {
   final QuranThemePalette palette;
-  final String hifzSubtitle;
   final double? hifzProgress;
-  final String messageSnippet;
   final VoidCallback onTapHifz;
   final VoidCallback onTapMessage;
 
   const _OpenBookJourneyCard({
     required this.palette,
-    required this.hifzSubtitle,
     required this.hifzProgress,
-    required this.messageSnippet,
     required this.onTapHifz,
     required this.onTapMessage,
   });
@@ -1365,11 +1606,12 @@ class _OpenBookJourneyCard extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(11, 14, 14, 14),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Container(
-                                width: 42,
-                                height: 42,
+                                width: 48,
+                                height: 48,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: sageWashColor,
@@ -1379,38 +1621,30 @@ class _OpenBookJourneyCard extends StatelessWidget {
                                     width: 0.9,
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.menu_book_rounded,
-                                  size: 20,
-                                  color: palette.sageText,
+                                child: Center(
+                                  child: CustomPaint(
+                                    size: const Size(32, 32),
+                                    painter: _CrescentBookIconPainter(
+                                      inkColor: palette.sageText,
+                                      goldColor: palette.deepGold,
+                                      fillColor: isNight
+                                          ? const Color(0xFF332124)
+                                          : const Color(0xFFFFFAF5),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   'رِحْلَتِي مَعَ الْقُرْآنِ',
                                   maxLines: 1,
                                   textAlign: TextAlign.center,
-                                  style: AppTypography.header(
-                                    fontSize: 15.5,
+                                  style: AppTypography.thuluth(
+                                    fontSize: 21,
                                     color: palette.textPrimary,
-                                  ).copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                hifzSubtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: AppTypography.uiBody(
-                                  fontSize: 10.8,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.deepGold,
+                                  ).copyWith(height: 1.5),
                                 ),
                               ),
                               if (hifzProgress != null) ...[
@@ -1506,11 +1740,12 @@ class _OpenBookJourneyCard extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(14, 14, 11, 14),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Container(
-                                width: 42,
-                                height: 42,
+                                width: 48,
+                                height: 48,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: roseWashColor,
@@ -1520,38 +1755,36 @@ class _OpenBookJourneyCard extends StatelessWidget {
                                     width: 0.9,
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.mark_email_read_outlined,
-                                  size: 20,
-                                  color: roseIconColor,
+                                child: Center(
+                                  child: CustomPaint(
+                                    size: const Size(32, 32),
+                                    painter: _WaxEnvelopeIconPainter(
+                                      inkColor: isNight
+                                          ? const Color(0xFFF2C2D2)
+                                          : const Color(0xFF9C5A70),
+                                      roseColor: isNight
+                                          ? const Color(0xFFC98096)
+                                          : const Color(0xFFCF879D),
+                                      goldColor: palette.deepGold,
+                                      fillColor: isNight
+                                          ? const Color(0xFF332124)
+                                          : const Color(0xFFFFFAF5),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   'آيَةٌ وَرِسَالَةٌ',
                                   maxLines: 1,
                                   textAlign: TextAlign.center,
-                                  style: AppTypography.header(
-                                    fontSize: 15.5,
+                                  style: AppTypography.thuluth(
+                                    fontSize: 21,
                                     color: palette.textPrimary,
-                                  ).copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2,
-                                  ),
+                                  ).copyWith(height: 1.5),
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                messageSnippet,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: AppTypography.uiBody(
-                                  fontSize: 10.6,
-                                  color: palette.textSecondary,
-                                ).copyWith(height: 1.35),
                               ),
                             ],
                           ),
@@ -1567,4 +1800,170 @@ class _OpenBookJourneyCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// أيقونة مصحف مفتوح مع هلال ذهبي ونجمة مريمية رقيقة (رِحْلَتِي مَعَ الْقُرْآنِ).
+class _CrescentBookIconPainter extends CustomPainter {
+  final Color inkColor;
+  final Color goldColor;
+  final Color fillColor;
+
+  const _CrescentBookIconPainter({
+    required this.inkColor,
+    required this.goldColor,
+    required this.fillColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 40.0;
+    canvas.save();
+    canvas.scale(s, s);
+
+    final bookPath = Path()
+      ..moveTo(6, 29)
+      ..quadraticBezierTo(13, 25, 20, 29)
+      ..quadraticBezierTo(27, 25, 34, 29)
+      ..lineTo(34, 18)
+      ..quadraticBezierTo(27, 14, 20, 18)
+      ..quadraticBezierTo(13, 14, 6, 18)
+      ..close();
+
+    canvas.drawPath(bookPath, Paint()..color = fillColor);
+    final stroke = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.65
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(bookPath, stroke);
+    canvas.drawLine(const Offset(20, 18), const Offset(20, 29), stroke);
+
+    // هلال ذهبي ناعم فوق المصحف (باستخدام difference بين دائرتين)
+    final outerCircle = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(20, 9.5), radius: 5.4));
+    final innerCut = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(22.2, 7.9), radius: 4.5));
+    final crescent = Path.combine(
+      PathOperation.difference,
+      outerCircle,
+      innerCut,
+    );
+    canvas.drawPath(
+      crescent,
+      Paint()..color = goldColor.withValues(alpha: 0.94),
+    );
+
+    // نجمة مريمية صغيرة
+    canvas.drawCircle(
+      const Offset(26.8, 7.5),
+      1.45,
+      Paint()..color = inkColor.withValues(alpha: 0.90),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrescentBookIconPainter oldDelegate) =>
+      oldDelegate.inkColor != inkColor ||
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.fillColor != fillColor;
+}
+
+/// أيقونة ظرف مختوم بالشمع الوردي وقلب أبيض وشرارات ذهبية (آيَةٌ وَرِسَالَةٌ).
+class _WaxEnvelopeIconPainter extends CustomPainter {
+  final Color inkColor;
+  final Color roseColor;
+  final Color goldColor;
+  final Color fillColor;
+
+  const _WaxEnvelopeIconPainter({
+    required this.inkColor,
+    required this.roseColor,
+    required this.goldColor,
+    required this.fillColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 40.0;
+    canvas.save();
+    canvas.scale(s, s);
+
+    // شرارتان ذهبيتان فوق الظرف
+    final sparkPaint = Paint()
+      ..color = goldColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.25
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(14.5, 9.2)
+        ..lineTo(15.6, 6.8)
+        ..lineTo(16.7, 9.2),
+      sparkPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(24.8, 8.6)
+        ..lineTo(25.9, 6.2)
+        ..lineTo(27.0, 8.6),
+      sparkPaint,
+    );
+
+    // جسم الظرف
+    final envRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(5.5, 12.5, 29, 19.5),
+      const Radius.circular(3.5),
+    );
+    canvas.drawRRect(envRect, Paint()..color = fillColor);
+    final stroke = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.55
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawRRect(envRect, stroke);
+
+    // غطاء الظرف
+    canvas.drawPath(
+      Path()
+        ..moveTo(6.2, 14.5)
+        ..lineTo(20, 23.2)
+        ..lineTo(33.8, 14.5),
+      stroke..strokeWidth = 1.4,
+    );
+
+    // ختم الشمع الوردي
+    const sealCenter = Offset(20, 22.8);
+    canvas.drawCircle(sealCenter, 5.2, Paint()..color = roseColor);
+    canvas.drawCircle(
+      sealCenter,
+      5.2,
+      Paint()
+        ..color = inkColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    // قلب أبيض صغير في وسط الختم
+    final heart = Path()
+      ..moveTo(20, 25.0)
+      ..cubicTo(17.2, 23.3, 17.2, 20.6, 18.8, 20.6)
+      ..cubicTo(19.5, 20.6, 20, 21.3, 20, 21.3)
+      ..cubicTo(20, 21.3, 20.5, 20.6, 21.2, 20.6)
+      ..cubicTo(22.8, 20.6, 22.8, 23.3, 20, 25.0)
+      ..close();
+    canvas.drawPath(heart, Paint()..color = const Color(0xFFFFFAF5));
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaxEnvelopeIconPainter oldDelegate) =>
+      oldDelegate.inkColor != inkColor ||
+      oldDelegate.roseColor != roseColor ||
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.fillColor != fillColor;
 }

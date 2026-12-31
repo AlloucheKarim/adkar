@@ -2,22 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/design_system.dart';
+import '../../../../core/storage/quran_preferences_store.dart';
 import '../../../../core/theme_service.dart';
 import '../../../../core/transitions.dart';
 import '../../../../shared/scaffold_with_background.dart';
+import '../../data/services/warsh_page_service.dart';
 import '../providers/quran_providers.dart';
 import '../widgets/quran_theme_palette.dart';
 import '../widgets/quran_vintage_chrome.dart';
 import 'tajweed_legend_screen.dart';
 
-/// شاشة `المصاحف` : التبديل بين المصحف العثماني الكلاسيكي ومصحف التجويد الملوّن.
+/// شاشة `المصاحف` : التبديل بين مصاحف حفص عن عاصم ومصاحف ورش عن نافع
+/// (مصحف التجويد الملوّن أو المصحف الكلاسيكي لكل رواية).
 class QuranEditionsScreen extends ConsumerWidget {
   const QuranEditionsScreen({super.key});
+
+  Future<void> _selectEdition(
+    BuildContext context,
+    WidgetRef ref, {
+    required MushafRiwaya riwaya,
+    required bool showTajweed,
+    required String snackLabel,
+  }) async {
+    if (riwaya == MushafRiwaya.warsh) {
+      await WarshPageService.instance.ensureInitialized();
+    }
+    await ref.read(quranReadingSettingsProvider.notifier).setEdition(
+          riwaya: riwaya,
+          showTajweed: showTajweed,
+        );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text('تم تفعيل: $snackLabel'),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(quranReadingSettingsProvider);
-    final notifier = ref.read(quranReadingSettingsProvider.notifier);
 
     return ListenableBuilder(
       listenable: ThemeService(),
@@ -36,26 +63,84 @@ class QuranEditionsScreen extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                     children: [
+                      _RiwayaSectionHeader(
+                        palette: palette,
+                        title: 'حفص عن عاصم',
+                        subtitle: 'مصحف المدينة المنورة (6236 آية)',
+                      ),
+                      const SizedBox(height: 8),
                       _EditionCard(
                         palette: palette,
-                        title: 'مصحف التجويد الملوّن (حفص عن عاصم)',
+                        title: 'مصحف التجويد الملوّن (حفص)',
                         subtitle:
                             'مصحف المدينة بـ 15 سطراً مع إبراز أحكام التجويد بالألوان الرسمية (QCF v4) في الوضعين النهاري والليلي.',
-                        isSelected: settings.showTajweed,
-                        badge: 'تجويد ملوّن',
+                        isSelected: !settings.isWarsh && settings.showTajweed,
+                        badge: 'حفص • تجويد',
                         icon: Icons.palette_outlined,
-                        onTap: () => notifier.setTajweed(true),
+                        onTap: () => _selectEdition(
+                          context,
+                          ref,
+                          riwaya: MushafRiwaya.hafs,
+                          showTajweed: true,
+                          snackLabel: 'مصحف التجويد الملوّن (حفص)',
+                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       _EditionCard(
                         palette: palette,
-                        title: 'المصحف العثماني الكلاسيكي (حفص عن عاصم)',
+                        title: 'المصحف العثماني الكلاسيكي (حفص)',
                         subtitle:
                             'عرض هادئ وبسيط بالرسم العثماني بـ 15 سطراً (QCF v2) دون تلوين الأحكام للتركيز والتدبّر.',
-                        isSelected: !settings.showTajweed,
-                        badge: 'كلاسيكي',
+                        isSelected: !settings.isWarsh && !settings.showTajweed,
+                        badge: 'حفص • كلاسيكي',
                         icon: Icons.auto_stories_rounded,
-                        onTap: () => notifier.setTajweed(false),
+                        onTap: () => _selectEdition(
+                          context,
+                          ref,
+                          riwaya: MushafRiwaya.hafs,
+                          showTajweed: false,
+                          snackLabel: 'المصحف العثماني الكلاسيكي (حفص)',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _RiwayaSectionHeader(
+                        palette: palette,
+                        title: 'ورش عن نافع',
+                        subtitle: 'طريق الأزرق • 604 صفحات (6214 آية) • يعمل دون إنترنت',
+                      ),
+                      const SizedBox(height: 8),
+                      _EditionCard(
+                        palette: palette,
+                        title: 'مصحف التجويد الملوّن (ورش)',
+                        subtitle:
+                            'كامل الصفحات الـ 604 برواية ورش عن نافع بخط Noto Naskh واضح وألوان أحكام التجويد (تقليل، نقل، إبدال، مدود، غنة…) دون اتصال.',
+                        isSelected: settings.isWarsh && settings.showTajweed,
+                        badge: 'ورش • تجويد',
+                        icon: Icons.palette_rounded,
+                        onTap: () => _selectEdition(
+                          context,
+                          ref,
+                          riwaya: MushafRiwaya.warsh,
+                          showTajweed: true,
+                          snackLabel: 'مصحف التجويد الملوّن (ورش عن نافع)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _EditionCard(
+                        palette: palette,
+                        title: 'مصحف ورش الكلاسيكي',
+                        subtitle:
+                            'كامل الصفحات الـ 604 برواية ورش عن نافع بخط Noto Naskh هادئ وبدون ألوان تجويد لقراءة مركّزة.',
+                        isSelected: settings.isWarsh && !settings.showTajweed,
+                        badge: 'ورش • كلاسيكي',
+                        icon: Icons.menu_book_rounded,
+                        onTap: () => _selectEdition(
+                          context,
+                          ref,
+                          riwaya: MushafRiwaya.warsh,
+                          showTajweed: false,
+                          snackLabel: 'مصحف ورش الكلاسيكي',
+                        ),
                       ),
                       const SizedBox(height: 20),
                       QuranDoubleGoldCard(
@@ -91,7 +176,9 @@ class QuranEditionsScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   Text(
-                                    'تعرّفي على معاني الألوان والأحكام المعتمدة',
+                                    settings.isWarsh
+                                        ? 'معاني ألوان أحكام رواية ورش عن نافع'
+                                        : 'تعرّفي على معاني الألوان والأحكام المعتمدة',
                                     style: AppTypography.uiBody(
                                       fontSize: 12,
                                       color: palette.textSecondary,
@@ -118,6 +205,44 @@ class QuranEditionsScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _RiwayaSectionHeader extends StatelessWidget {
+  final QuranThemePalette palette;
+  final String title;
+  final String subtitle;
+
+  const _RiwayaSectionHeader({
+    required this.palette,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTypography.header(
+              fontSize: 16.5,
+              color: palette.textPrimary,
+            ).copyWith(fontWeight: FontWeight.w700),
+          ),
+          Text(
+            subtitle,
+            style: AppTypography.uiBody(
+              fontSize: 11.5,
+              color: palette.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

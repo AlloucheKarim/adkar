@@ -226,27 +226,10 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                    padding: const EdgeInsets.fromLTRB(22, 32, 22, 22),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: roseWash,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: goldBorder.withValues(alpha: 0.65),
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.favorite_border_rounded,
-                            size: 21,
-                            color: deepGold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                         Text(
                           'تَذَكَّرِي يَا غَالِيَتِي أَنَّ النِّيَّةَ مَحَلُّهَا الْقَلْبُ'
                               .stripKasraFromShadda(),

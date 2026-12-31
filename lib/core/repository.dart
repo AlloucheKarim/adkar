@@ -1600,6 +1600,66 @@ class DhikrRepository {
       practiceIsSunnah: false,
       repetitions: 1,
     ),
+    Dhikr(
+      id: 'feel_sad_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'sad',
+      arabicText: 'إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ',
+      englishText:
+          'I only complain of my suffering and my grief to Allah',
+      frenchText:
+          'Je ne me plains qu’à Allah de mon déchirement et de mon chagrin',
+      phoneticText: 'Innamā ashkū baththī wa-ḥuznī ilā Allāh',
+      virtue:
+          'تُعَلِّمُكِ أَنَّ أَصْدَقَ مَكَانٍ تَضَعِينَ فِيهِ حُزْنَكِ الْعَمِيقَ هُوَ بَيْنَ يَدَيِ اللَّهِ؛ فَمَا اشْتَكَتْ رُوحٌ إِلَيْهِ إِلَّا وَسَعَتْهَا رَحْمَتُهُ وَهَانَ عَلَيْهَا ثِقَلُ الْأَلَمِ.',
+      sourceText:
+          'قَالَ اللَّهُ تَعَالَى عَلَى لِسَانِ يَعْقُوبَ عَلَيْهِ السَّلَامُ فِي شِدَّةِ الْحُزْنِ: {قَالَ إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ وَأَعْلَمُ مِنَ اللَّهِ مَا لَا تَعْلَمُونَ}.',
+      sourceRef: 'سُورَةُ يُوسُفَ: 86',
+      practiceTip:
+          'ابْسُطِي حُزْنَكِ لِلَّهِ بِدَعْوَةٍ صَادِقَةٍ فِي خَلْوَةٍ، وَثِقِي أَنَّهُ يَسْمَعُ وَيَعْلَمُ مَا لَا تَعْلَمِينَ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_sad_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'sad',
+      arabicText: 'رَبِّ إِنِّي مَغْلُوبٌ فَانْتَصِرْ',
+      englishText: 'My Lord, indeed I am overpowered, so help',
+      frenchText: 'Seigneur ! Je suis vaincu, fais donc triompher ma cause',
+      phoneticText: 'Rabbi innī maghlūbun fa-ntaṣir',
+      virtue:
+          'دَعْوَةٌ وَجِيزَةٌ عِنْدَمَا تَعْجِزُ الْحِيلَةُ وَيَبْلُغُ الصَّبْرُ مَبْلَغَهُ؛ فَتَصْدُقِينَ مَعَ رَبِّكِ بِضَعْفِكِ، فَيَأْتِي عَوْنُهُ وَفَرَجُهُ أَعْظَمَ مِمَّا تَتَوَقَّعِينَ.',
+      sourceText:
+          'قَالَ اللَّهُ تَعَالَى عَنْ نُوحٍ عَلَيْهِ السَّلَامُ: {فَدَعَا رَبَّهُ أَنِّي مَغْلُوبٌ فَانْتَصِرْ * فَفَتَحْنَا أَبْوَابَ السَّمَاءِ بِمَاءٍ مُنْهَمِرٍ}.',
+      sourceRef: 'سُورَةُ الْقَمَرِ: 10',
+      practiceTip:
+          'قُولِيهَا بِقَلْبٍ صَادِقٍ حِينَ يَتَجَاوَزُ الْأَمْرُ طَاقَتَكِ؛ فَالِافْتِقَارُ إِلَى اللَّهِ بِدَايَةُ النُّصْرَةِ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_sad_8',
+      category: DhikrCategory.feelings,
+      emotionTag: 'sad',
+      arabicText:
+          'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ جَهْدِ الْبَلَاءِ، وَدَرَكِ الشَّقَاءِ، وَسُوءِ الْقَضَاءِ، وَشَمَاتَةِ الْأَعْدَاءِ',
+      englishText:
+          'O Allah, I seek refuge in You from the hardship of trial, from being overtaken by misery, from an evil decree, and from the gloating of enemies',
+      frenchText:
+          'Ô Allah ! Je cherche protection auprès de Toi contre la rigueur de l’épreuve, l’abîme du malheur, le mauvais décret et la joie maligne des ennemis',
+      phoneticText:
+          'Allāhumma innī a‘ūdhu bika min jahdi al-balā’, wa-daraki ash-shaqā’, wa-sū’i al-qaḍā’, wa-shamātati al-a‘dā’',
+      virtue:
+          'تَحْمِي قَلْبَكِ فِي أَوْقَاتِ الِابْتِلَاءِ مِنْ كُلِّ مَا يَكْسِرُ الْعَزِيمَةَ أَوْ يُطِيلُ الْأَلَمَ، وَتُحَصِّنُكِ بِالْعَافِيَةِ وَاللُّطْفِ.',
+      sourceText:
+          'عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللَّهُ عَنْهُ قَالَ: «كَانَ رَسُولُ اللَّهِ ﷺ يَتَعَوَّذُ مِنْ جَهْدِ الْبَلَاءِ، وَدَرَكِ الشَّقَاءِ، وَسُوءِ الْقَضَاءِ، وَشَمَاتَةِ الْأَعْدَاءِ».',
+      sourceRef: 'رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ',
+      practiceTip:
+          'رَدِّدِيهَا كُلَّمَا خَشِيتِ تَتَابُعَ الشَّدَائِدِ، وَاسْأَلِي اللَّهَ لُطْفَهُ فِي الْقَضَاءِ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
 
     // Anxiety (قلقة)
     Dhikr(
@@ -1704,6 +1764,70 @@ class DhikrRepository {
       practiceIsSunnah: false,
       repetitions: 1,
     ),
+    Dhikr(
+      id: 'feel_anxious_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'anxious',
+      arabicText:
+          'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+      englishText:
+          'Sufficient for me is Allah; there is no deity except Him. On Him I have relied, and He is the Lord of the Great Throne',
+      frenchText:
+          'Allah me suffit. Il n’y a de divinité que Lui. C’est en Lui que je place ma confiance et Il est le Seigneur du Trône Immense',
+      phoneticText:
+          'Ḥasbiya Allāhu lā ilāha illā huwa ‘alayhi tawakkaltu wa-huwa rabbu al-‘arshi al-‘aẓīm',
+      virtue:
+          'تُسْقِطُ عَنْ صَدْرِكِ ثِقَلَ الْقَلَقِ مِنَ الْمَجْهُولِ؛ فَحِينَ تَكْتَفِينَ بِرَبِّ الْعَرْشِ الْعَظِيمِ، يَتَرَاجَعُ الْخَوْفُ وَتَسْكُنُ النَّفْسُ.',
+      sourceText:
+          'قَالَ اللَّهُ تَعَالَى: {فَإِنْ تَوَلَّوْا فَقُلْ حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ}.',
+      sourceRef: 'سُورَةُ التَّوْبَةِ: 129',
+      practiceTip:
+          'رَدِّدِيهَا سَبْعَ مَرَّاتٍ بِتَمَهُّلٍ عِنْدَ تَسَارُعِ الْقَلَقِ، وَاتْرُكِي مَا يُخِيفُكِ بَيْنَ يَدَيِ اللَّهِ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_anxious_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'anxious',
+      arabicText:
+          'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا',
+      englishText:
+          'O Allah, there is no ease except in that which You have made easy, and You make the difficulty, if You wish, easy',
+      frenchText:
+          'Ô Allah ! Il n’y a de chose facile que ce que Tu rends facile, et Tu rends la difficulté facile si Tu le veux',
+      phoneticText:
+          'Allāhumma lā sahla illā mā ja‘altahu sahlan, wa-anta taj‘alu al-ḥazna idhā shi’ta sahlā',
+      virtue:
+          'تُبَدِّدُ رَهْبَةَ الْمَوَاقِفِ الصَّعْبَةِ وَالْأُمُورِ الْمُعَقَّدَةِ؛ فَتَذْكُرِينَ أَنَّ مَا تَسْتَصْعِبِينَهُ الْيَوْمَ يَهْوُنُ بِلُطْفِ اللَّهِ وَتَيْسِيرِهِ.',
+      sourceText:
+          'عَنْ أَنَسِ بْنِ مَالِكٍ رَضِيَ اللَّهُ عَنْهُ أَنَّ رَسُولَ اللَّهِ ﷺ قَالَ: «اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا».',
+      sourceRef: 'رَوَاهُ ابْنُ حِبَّانَ وَصَحَّحَهُ الْأَلْبَانِيُّ',
+      practiceTip:
+          'قُولِيهَا قَبْلَ اخْتِبَارٍ أَوْ مُقَابَلَةٍ أَوْ خُطْوَةٍ تُقْلِقُكِ، ثُمَّ تَقَدَّمِي مُطْمَئِنَّةً.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_anxious_8',
+      category: DhikrCategory.feelings,
+      emotionTag: 'anxious',
+      arabicText: 'اللَّهُ اللَّهُ رَبِّي لَا أُشْرِكُ بِهِ شَيْئًا',
+      englishText:
+          'Allah, Allah is my Lord; I do not associate anything with Him',
+      frenchText:
+          'Allah, Allah est mon Seigneur, je ne Lui associe absolument rien',
+      phoneticText: 'Allāhu Allāhu rabbī lā ushriku bihi shay’ā',
+      virtue:
+          'كَلِمَاتٌ قَلِيلَةٌ عَمِيقَةُ الْأَثَرِ عِنْدَ اشْتِدَادِ الْكَرْبِ؛ تُعِيدُكِ إِلَى جَوْهَرِ التَّوْحِيدِ فَيَهْدَأُ الْفُؤَادُ وَيَسْكُنُ الِاضْطِرَابُ.',
+      sourceText:
+          'عَنْ أَسْمَاءَ بِنْتِ عُمَيْسٍ رَضِيَ اللَّهُ عَنْهَا قَالَتْ: قَالَ لِي رَسُولُ اللَّهِ ﷺ: «أَلَا أُعَلِّمُكِ كَلِمَاتٍ تَقُولِينَهُنَّ عِنْدَ الْكَرْبِ؟ اللَّهُ اللَّهُ رَبِّي لَا أُشْرِكُ بِهِ شَيْئًا».',
+      sourceRef: 'رَوَاهُ أَبُو دَاوُدَ وَأَحْمَدُ',
+      practiceTip:
+          'اجْعَلِيهَا مَلَاذَكِ السَّرِيعَ حِينَ يَضِيقُ صَدْرُكِ فَجْأَةً، وَرَدِّدِيهَا بِسَكِينَةٍ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
 
     // Happy (سعيدة)
     Dhikr(
@@ -1805,6 +1929,50 @@ class DhikrRepository {
       sourceRef: 'رَوَاهُ الْبُخَارِيُّ',
       practiceTip:
           'أَرْسِلِي الْحَمْدَ فِي قَلْبِكِ بِسَخَاءٍ عِنْدَمَا يَغْمُرُكِ السُّرُورُ، وَدَعِي الثَّنَاءَ يَسْبِقُ كُلَّ كَلَامٍ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_happy_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'happy',
+      arabicText:
+          'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ زَوَالِ نِعْمَتِكَ، وَتَحَوُّلِ عَافِيَتِكَ، وَفُجَاءَةِ نِقْمَتِكَ، وَجَمِيعِ سَخَطِكَ',
+      englishText:
+          'O Allah, I seek refuge in You from the withdrawal of Your blessing, from the change of Your protection, from the suddenness of Your punishment, and from all Your displeasure',
+      frenchText:
+          'Ô Allah ! Je cherche protection auprès de Toi contre la disparition de Tes bienfaits, le changement de Ta préservation, la soudaineté de Ton châtiment et toute Ta colère',
+      phoneticText:
+          'Allāhumma innī a‘ūdhu bika min zawāli ni‘matik, wa-taḥawwuli ‘āfiyatik, wa-fujā’ati niqmatik, wa-jamī‘i sakhaṭik',
+      virtue:
+          'تُحَصِّنُ فَرْحَتَكِ وَنِعَمَ يَوْمِكِ بِالتَّوَاضُعِ وَالِاعْتِرَافِ بِالْفَضْلِ؛ فَدَوَامُ الْخَيْرِ مَقْرُونٌ بِحِفْظِ اللَّهِ وَشُكْرِهِ.',
+      sourceText:
+          'عَنْ عَبْدِ اللَّهِ بْنِ عُمَرَ رَضِيَ اللَّهُ عَنْهُمَا قَالَ: كَانَ مِنْ دُعَاءِ رَسُولِ اللَّهِ ﷺ: «اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ زَوَالِ نِعْمَتِكَ، وَتَحَوُّلِ عَافِيَتِكَ، وَفُجَاءَةِ نِقْمَتِكَ، وَجَمِيعِ سَخَطِكَ».',
+      sourceRef: 'رَوَاهُ مُسْلِمٌ',
+      practiceTip:
+          'قُولِيهَا حِينَ يَمْتَلِئُ قَلْبُكِ بِالرِّضَا وَالْعَافِيَةِ؛ فَهِيَ سِيَاجُ شُكْرٍ وَطُمَأْنِينَةٍ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_happy_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'happy',
+      arabicText:
+          'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+      englishText:
+          'O Allah, whatever blessing has been received by me or by any of Your creatures in the morning is from You alone, without partner. To You belongs all praise and to You belongs all thanks',
+      frenchText:
+          'Ô Allah ! Tout bienfait qui m’arrive à moi ou à l’une de Tes créatures en ce matin provient de Toi seul, sans associé. À Toi la louange et à Toi le remerciement',
+      phoneticText:
+          'Allāhumma mā aṣbaḥa bī min ni‘matin aw bi-aḥadin min khalqika fa-minka waḥdaka lā sharīka lak, fa-laka al-ḥamdu wa-laka ash-shukr',
+      virtue:
+          'تُدَرِّبُ قَلْبَكِ عَلَى رُؤْيَةِ النِّعَمِ وَنِسْبَتِهَا كُلِّهَا إِلَى الْمُنْعِمِ، فَيُصْبِحُ سُرُورُكِ شُكْرًا صَادِقًا وَرَحْمَةً بِمَنْ حَوْلَكِ.',
+      sourceText:
+          'عَنْ عَبْدِ اللَّهِ بْنِ غَنَّامٍ رَضِيَ اللَّهُ عَنْهُ أَنَّ رَسُولَ اللَّهِ ﷺ قَالَ: «مَنْ قَالَ حِينَ يُصْبِحُ: اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ، فَقَدْ أَدَّى شُكْرَ يَوْمِهِ» (وَيَقُولُ فِي الْمَسَاءِ: «مَا أَمْسَى بِي»).',
+      sourceRef: 'رَوَاهُ أَبُو دَاوُدَ',
+      practiceTip:
+          'سَمِّي نِعْمَتَيْنِ أَسْعَدَتَاكِ الْيَوْمَ ثُمَّ قُولِيهَا، وَفِي الْمَسَاءِ قُولِي: «مَا أَمْسَى بِي».',
       practiceIsSunnah: false,
       repetitions: 1,
     ),
@@ -1945,6 +2113,66 @@ class DhikrRepository {
       practiceIsSunnah: false,
       repetitions: 1,
     ),
+    Dhikr(
+      id: 'feel_tired_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'tired',
+      arabicText: 'رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ',
+      englishText:
+          'Our Lord, and burden us not with that which we have no ability to bear',
+      frenchText:
+          'Seigneur ! Ne nous impose pas ce que nous n’avons pas la force de supporter',
+      phoneticText: 'Rabbanā wa-lā tuḥammilnā mā lā ṭāqata lanā bih',
+      virtue:
+          'دُعَاءٌ رَحِيمٌ يُسْكِنُ الرُّوحَ حِينَ تَتَجَاوَزُ الْمَهَامُّ أَوِ الْآلَامُ طَاقَتَكِ؛ فَتَطْلُبِينَ رِفْقَ اللَّهِ وَلُطْفَهُ بِضَعْفِكِ.',
+      sourceText:
+          'مِنْ خَوَاتِيمِ سُورَةِ الْبَقَرَةِ الَّتِي عَلَّمَنَاهَا اللَّهُ تَعَالَى: {رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا}.',
+      sourceRef: 'سُورَةُ الْبَقَرَةِ: 286',
+      practiceTip:
+          'اسْتَحْضِرِي أَنَّكِ لَسْتِ مُطَالَبَةً بِمَا يَفُوقُ وُسْعَكِ، وَاسْمَحِي لِنَفْسِكِ بِاسْتِرَاحَةٍ لَطِيفَةٍ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_tired_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'tired',
+      arabicText: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+      englishText: 'My Lord, expand for me my breast and ease for me my task',
+      frenchText: 'Seigneur ! Ouvre-moi ma poitrine et facilite ma tâche',
+      phoneticText: 'Rabbi ishraḥ lī ṣadrī wa-yassir lī amrī',
+      virtue:
+          'يُخَفِّفُ عَنْكِ ضِيقَ التَّعَبِ قَبْلَ أَنْ تَبْدَئِي وَاجِبًا شَاقًّا؛ فَيُوسِعُ اللَّهُ صَدْرَكِ وَيُبَارِكُ فِي جُهْدِكِ.',
+      sourceText:
+          'دُعَاءُ نَبِيِّ اللَّهِ مُوسَى عَلَيْهِ السَّلَامُ حِينَ كُلِّفَ بِالْأَمْرِ الْعَظِيمِ: {قَالَ رَبِّ اشْرَحْ لِي صَدْرِي * وَيَسِّرْ لِي أَمْرِي}.',
+      sourceRef: 'سُورَةُ طَهَ: 25–26',
+      practiceTip:
+          'قُولِيهَا قَبْلَ أَيِّ عَمَلٍ يُثْقِلُكِ الْيَوْمَ، وَاخْطِي أَوَّلَ خُطْوَةٍ بِهُدُوءٍ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_tired_8',
+      category: DhikrCategory.feelings,
+      emotionTag: 'tired',
+      arabicText:
+          'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ',
+      englishText:
+          'O Allah, I ask You for pardon and well-being in this world and the next',
+      frenchText:
+          'Ô Allah ! Je Te demande le pardon et le salut dans cette vie et dans l’au-delà',
+      phoneticText:
+          'Allāhumma innī as’aluka al-‘afwa wa-l-‘āfiyata fī ad-dunyā wa-l-ākhirah',
+      virtue:
+          'سُؤَالُ الْعَافِيَةِ مِنْ أَغْلَى النِّعَمِ وَأَوْسَعِ الْأَدْعِيَةِ؛ فَيَشْمَلُ رَاحَةَ الْجَسَدِ، وَصِحَّةَ الْقَلْبِ، وَسَلَامَةَ الدِّينِ وَالدُّنْيَا.',
+      sourceText:
+          'عَنِ ابْنِ عُمَرَ رَضِيَ اللَّهُ عَنْهُمَا قَالَ: لَمْ يَكُنْ رَسُولُ اللَّهِ ﷺ يَدَعُ هَؤُلَاءِ الدَّعَوَاتِ حِينَ يُمْسِي وَحِينَ يُصْبِحُ: «اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ...».',
+      sourceRef: 'رَوَاهُ أَبُو دَاوُدَ وَابْنُ مَاجَهْ',
+      practiceTip:
+          'اسْأَلِي اللَّهَ الْعَافِيَةَ بِرِفْقٍ، وَتَذَكَّرِي أَنَّ الرَّاحَةَ وَالنَّوْمَ نِعْمَةٌ تَسْتَحِقُّ الشُّكْرَ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
 
     // Lost (تائهة)
     Dhikr(
@@ -2044,6 +2272,68 @@ class DhikrRepository {
       sourceRef: 'رَوَاهُ مُسْلِمٌ',
       practiceTip:
           'قُولِيهَا فِي اسْتِفْتَاحِ قِيَامِ اللَّيْلِ إِنْ تَيَسَّرَ، أَوْ فِي خَلْوَةٍ هَادِئَةٍ عِنْدَ اشْتِدَادِ الْحَيْرَةِ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lost_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lost',
+      arabicText:
+          'رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا',
+      englishText:
+          'Our Lord, grant us from Yourself mercy and prepare for us from our affair right guidance',
+      frenchText:
+          'Seigneur ! Accorde-nous de Ta part une miséricorde, et assure-nous la droiture dans notre affaire',
+      phoneticText:
+          'Rabbanā ātinā min ladunka raḥmatan wa-hayyi’ lanā min amrinā rashadā',
+      virtue:
+          'دُعَاءُ أَصْحَابِ الْكَهْفِ عِنْدَمَا ضَاقَتْ بِهِمُ السُّبُلُ؛ يَجْمَعُ بَيْنَ الرَّحْمَةِ الَّتِي تَجْبُرُ الْخَوْفَ وَالرَّشَدِ الَّذِي يُنِيرُ الطَّرِيقَ.',
+      sourceText:
+          'قَالَ اللَّهُ تَعَالَى عَنْ أَصْحَابِ الْكَهْفِ: {رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا}.',
+      sourceRef: 'سُورَةُ الْكَهْفِ: 10',
+      practiceTip:
+          'قُولِيهَا كُلَّمَا تَشَعَّبَتْ أَمَامَكِ الْخِيَارَاتُ، وَسَلِي اللَّهَ أَنْ يُهَيِّئَ لَكِ الْخَيْرَ وَيَرْضِيَكِ بِهِ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lost_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lost',
+      arabicText: 'عَسَى رَبِّي أَنْ يَهْدِيَنِي سَوَاءَ السَّبِيلِ',
+      englishText: 'Perhaps my Lord will guide me to the sound way',
+      frenchText: 'J’espère que mon Seigneur me guidera vers le droit chemin',
+      phoneticText: '‘Asā rabbī an yahdiyanī sawā’a as-sabīl',
+      virtue:
+          'تَبُثُّ فِي قَلْبِكِ حُسْنَ الظَّنِّ حِينَ تَغِيبُ الْمَعَالِمُ؛ فَمَنْ صَدَقَتْ فِي رَجَاءِ رَبِّهَا هَدَاهَا إِلَى أَقْوَمِ طَرِيقٍ.',
+      sourceText:
+          'قَالَهَا مُوسَى عَلَيْهِ السَّلَامُ حِينَ تَوَجَّهَ إِلَى أَرْضٍ لَا يَعْرِفُهَا: {وَلَمَّا تَوَجَّهَ تِلْقَاءَ مَدْيَنَ قَالَ عَسَى رَبِّي أَنْ يَهْدِيَنِي سَوَاءَ السَّبِيلِ}.',
+      sourceRef: 'سُورَةُ الْقَصَصِ: 22',
+      practiceTip:
+          'رَدِّدِيهَا فِي بِدَايَةِ مَرْحَلَةٍ جَدِيدَةٍ أَوْ قَرَارٍ غَيْرِ وَاضِحٍ بِيَقِينٍ وَطُمَأْنِينَةٍ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lost_8',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lost',
+      arabicText:
+          'اللَّهُمَّ أَصْلِحْ لِي دِينِي الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي، وَاجْعَلِ الْحَيَاةَ زِيَادَةً لِي فِي كُلِّ خَيْرٍ، وَاجْعَلِ الْمَوْتَ رَاحَةً لِي مِنْ كُلِّ شَرٍّ',
+      englishText:
+          'O Allah, set right my religion which is the safeguard of my affairs, set right my worldly life in which is my livelihood, set right my Hereafter to which is my return, make life an increase for me in every good, and make death a relief for me from every evil',
+      frenchText:
+          'Ô Allah ! Améliore ma religion qui est le garant de mes affaires, améliore ma vie ici-bas où se trouve ma subsistance, améliore mon au-delà vers lequel je retournerai, fais de la vie un accroissement de tout bien pour moi et fais de la mort un repos contre tout mal',
+      phoneticText:
+          'Allāhumma aṣliḥ lī dīnī alladhī huwa ‘iṣmatu amrī, wa-aṣliḥ lī dunyāya allatī fīhā ma‘āshī, wa-aṣliḥ lī ākhiratī allatī fīhā ma‘ādī, wa-j‘ali al-ḥayāta ziyādatan lī fī kulli khayr, wa-j‘ali al-mawta rāḥatan lī min kulli sharr',
+      virtue:
+          'يُعِيدُ تَرْتِيبَ أَوْلَوِيَّاتِكِ فِي لَحْظَةِ تَشَتُّتٍ؛ فَيَجْمَعُ صَلَاحَ الدِّينِ وَالدُّنْيَا وَالْآخِرَةِ فِي دَعْوَةٍ نَبَوِيَّةٍ وَاحِدَةٍ.',
+      sourceText:
+          'عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللَّهُ عَنْهُ قَالَ: كَانَ رَسُولُ اللَّهِ ﷺ يَقُولُ: «اللَّهُمَّ أَصْلِحْ لِي دِينِي الَّذِي هُوَ عِصْمَةُ أَمْرِي...».',
+      sourceRef: 'رَوَاهُ مُسْلِمٌ',
+      practiceTip:
+          'اقْرَئِيهَا بِتَأَنٍّ حِينَ يَتَزَاحَمُ ذِهْنُكِ، لِتَتَذَكَّرِي أَنَّ صَلَاحَ دِينِكِ هُوَ أَسَاسُ ثَبَاتِكِ.',
       practiceIsSunnah: true,
       repetitions: 1,
     ),
@@ -2151,6 +2441,72 @@ class DhikrRepository {
       practiceIsSunnah: false,
       repetitions: 1,
     ),
+    Dhikr(
+      id: 'feel_angry_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'angry',
+      arabicText:
+          'رَبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ، وَأَعُوذُ بِكَ رَبِّ أَنْ يَحْضُرُونِ',
+      englishText:
+          'My Lord, I seek refuge in You from the incitements of the devils, and I seek refuge in You, my Lord, lest they be present with me',
+      frenchText:
+          'Seigneur ! Je cherche protection auprès de Toi contre les excitations des démons, et je cherche protection auprès de Toi, Seigneur, contre leur présence auprès de moi',
+      phoneticText:
+          'Rabbi a‘ūdhu bika min hamazāti ash-shayāṭīn, wa-a‘ūdhu bika rabbi an yaḥḍurūn',
+      virtue:
+          'تَقْطَعُ وَسْوَسَةَ الشَّيْطَانِ الَّتِي تُؤَجِّجُ الْغَضَبَ وَتُعَظِّمُ الْخِلَافَ، فَتَحْفَظِينَ حِلْمَكِ وَكَلِمَاتِكِ.',
+      sourceText:
+          'أَمَرَ اللَّهُ نَبِيَّهُ ﷺ أَنْ يَقُولَ: {وَقُلْ رَبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ * وَأَعُوذُ بِكَ رَبِّ أَنْ يَحْضُرُونِ}.',
+      sourceRef: 'سُورَةُ الْمُؤْمِنُونَ: 97–98',
+      practiceTip:
+          'قُولِيهَا عِنْدَ أَوَّلِ شُعُورٍ بِالِاسْتِفْزَازِ قَبْلَ أَنْ يَتَصَاعَدَ الْغَضَبُ فِي صَدْرِكِ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_angry_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'angry',
+      arabicText:
+          'اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا، وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا، أَنْتَ وَلِيُّهَا وَمَوْلَاهَا',
+      englishText:
+          'O Allah, grant my soul its piety and purify it, for You are the best of those who purify it. You are its Guardian and its Master',
+      frenchText:
+          'Ô Allah ! Accorde à mon âme sa piété et purifie-la, car Tu es le meilleur à pouvoir la purifier. Tu es son Protecteur et son Maître',
+      phoneticText:
+          'Allāhumma āti nafsī taqwāhā, wa-zakkihā anta khayru man zakkāhā, anta waliyyuhā wa-mawlāhā',
+      virtue:
+          'تُرَبِّي النَّفْسَ عَلَى السَّكِينَةِ وَضَبْطِ الِانْفِعَالِ؛ فَتَسْأَلِينَ اللَّهَ تَزْكِيَةً تُخَمِّدُ حِدَّةَ الطَّبْعِ وَتُبْدِلُهَا رِفْقًا.',
+      sourceText:
+          'عَنْ زَيْدِ بْنِ أَرْقَمَ رَضِيَ اللَّهُ عَنْهُ أَنَّ النَّبِيَّ ﷺ كَانَ يَقُولُ: «اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا، وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا، أَنْتَ وَلِيُّهَا وَمَوْلَاهَا».',
+      sourceRef: 'رَوَاهُ مُسْلِمٌ',
+      practiceTip:
+          'رَدِّدِيهَا بَعْدَ هُدُوءِ الْمَوْقِفِ لِتُطَهِّرِي قَلْبَكِ مِنْ بَقَايَا الْغَيْظِ وَالْعَتَبِ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_angry_8',
+      category: DhikrCategory.feelings,
+      emotionTag: 'angry',
+      arabicText:
+          'اللَّهُمَّ اهْدِنِي لِأَحْسَنِ الْأَخْلَاقِ لَا يَهْدِي لِأَحْسَنِهَا إِلَّا أَنْتَ، وَاصْرِفْ عَنِّي سَيِّئَهَا لَا يَصْرِفُ عَنِّي سَيِّئَهَا إِلَّا أَنْتَ',
+      englishText:
+          'O Allah, guide me to the best of manners, for none can guide to the best of them except You; and turn away from me bad manners, for none can turn them away except You',
+      frenchText:
+          'Ô Allah ! Guide-moi vers les meilleurs comportements, car nul ne guide vers les meilleurs si ce n’est Toi ; et écarte de moi les mauvais, car nul ne les écarte si ce n’est Toi',
+      phoneticText:
+          'Allāhumma ihdinī li-aḥsani al-akhlāqi lā yahdī li-aḥsanihā illā ant, wa-ṣrif ‘annī sayyi’ahā lā yaṣrifu ‘annī sayyi’ahā illā ant',
+      virtue:
+          'تُذَكِّرُكِ بِأَنَّ الْحِلْمَ وَحُسْنَ الْخُلُقِ هِدَايَةٌ مِنَ اللَّهِ، فَتَطْلُبِينَ مِنْهُ عَوْنًا لِتَكُونِي أَرْفَقَ وَأَحْكَمَ عِنْدَ الْغَضَبِ.',
+      sourceText:
+          'عَنْ عَلِيِّ بْنِ أَبِي طَالِبٍ رَضِيَ اللَّهُ عَنْهُ أَنَّ النَّبِيَّ ﷺ كَانَ يَقُولُ فِي دُعَاءِ اسْتِفْتَاحِ الصَّلَاةِ: «... وَاهْدِنِي لِأَحْسَنِ الْأَخْلَاقِ لَا يَهْدِي لِأَحْسَنِهَا إِلَّا أَنْتَ، وَاصْرِفْ عَنِّي سَيِّئَهَا لَا يَصْرِفُ عَنِّي سَيِّئَهَا إِلَّا أَنْتَ».',
+      sourceRef: 'رَوَاهُ مُسْلِمٌ',
+      practiceTip:
+          'اسْتَشْعِرِي أَنَّ اللَّطْفَ عِنْدَ الْقُدْرَةِ عَلَى الْغَضَبِ صَدَقَةٌ وَعِزَّةٌ لِقَلْبِكِ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
 
     // Lonely (وحيدة)
     Dhikr(
@@ -2233,6 +2589,72 @@ class DhikrRepository {
       practiceTip:
           'تَأَمَّلِي كَلِمَةَ «عِنْدَكَ» فِي هُدُوءٍ، وَاسْتَشْعِرِي أَنَّكِ قَرِيبَةٌ مِنْ رَحْمَتِهِ مَهْمَا خَلَا حَوْلَكِ الْمَكَانُ.',
       practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lonely_5',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lonely',
+      arabicText:
+          'رَبِّ أَنْزِلْنِي مُنْزَلًا مُبَارَكًا وَأَنْتَ خَيْرُ الْمُنْزِلِينَ',
+      englishText:
+          'My Lord, let me land at a blessed landing place, and You are the best to accommodate',
+      frenchText:
+          'Seigneur ! Fais-moi descendre en un lieu béni, car Tu es le meilleur pour accueillir',
+      phoneticText:
+          'Rabbi anzilnī munzalan mubārakan wa-anta khayru al-munzilīn',
+      virtue:
+          'تَبْعَثُ الدِّفْءَ فِي الْقَلْبِ عِنْدَ الْغُرْبَةِ أَوِ الِانْتِقَالِ أَوْ الشُّعُورِ بِالِانْعِزَالِ؛ فَأَيْنَمَا حَلَلْتِ كَانَتْ بَرَكَةُ اللَّهِ وَسَكِينَتُهُ رَفِيقَتَكِ.',
+      sourceText:
+          'قَالَ اللَّهُ تَعَالَى عَلَى لِسَانِ نُوحٍ عَلَيْهِ السَّلَامُ: {وَقُلْ رَبِّ أَنْزِلْنِي مُنْزَلًا مُبَارَكًا وَأَنْتَ خَيْرُ الْمُنْزِلِينَ}.',
+      sourceRef: 'سُورَةُ الْمُؤْمِنُونَ: 29',
+      practiceTip:
+          'قُولِيهَا إِذَا أَحْسَسْتِ بِغُرْبَةٍ فِي مَكَانٍ جَدِيدٍ أَوْ بَيْنَ أُنَاسٍ لَا تَأْلَفِينَهُمْ بَعْدُ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lonely_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lonely',
+      arabicText:
+          'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+      englishText:
+          'Our Lord, grant us from among our spouses and offspring comfort to our eyes and make us a leader for the righteous',
+      frenchText:
+          'Seigneur ! Accorde-nous en nos époux et nos descendants la joie des yeux, et fais de nous un guide pour les pieux',
+      phoneticText:
+          'Rabbanā hab lanā min azwājinā wa-dhurriyyātinā qurrata a‘yunin wa-j‘alnā lil-muttaqīna imāmā',
+      virtue:
+          'تَمْلَأُ قَلْبَكِ رَجَاءً بِدِفْءِ الْمَوَدَّةِ وَالصُّحْبَةِ الصَّالِحَةِ؛ فَتَسْأَلِينَ اللَّهَ بَيْتًا وَأُسْرَةً تَسْكُنُ إِلَيْهَا عَيْنُكِ وَرُوحُكِ.',
+      sourceText:
+          'مِنْ دُعَاءِ عِبَادِ الرَّحْمَنِ فِي الْقُرْآنِ الْكَرِيمِ: {وَالَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا}.',
+      sourceRef: 'سُورَةُ الْفُرْقَانِ: 74',
+      practiceTip:
+          'ادْعِي بِهَا بِيَقِينٍ لِنَفْسِكِ وَلِأَهْلِكِ، وَاسْأَلِي اللَّهَ الْمَوَدَّةَ وَالرَّحْمَةَ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_lonely_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'lonely',
+      arabicText:
+          'اللَّهُمَّ إِنِّي أَسْأَلُكَ لَذَّةَ النَّظَرِ إِلَى وَجْهِكَ، وَالشَّوْقَ إِلَى لِقَائِكَ، فِي غَيْرِ ضَرَّاءَ مُضِرَّةٍ، وَلَا فِتْنَةٍ مُضِلَّةٍ',
+      englishText:
+          'O Allah, I ask You for the delight of looking at Your Face and the longing to meet You, without any harmful distress or misleading trial',
+      frenchText:
+          'Ô Allah ! Je Te demande la délice de contempler Ton Visage et le désir ardent de Te rencontrer, sans épreuve nuisible ni tentation qui égare',
+      phoneticText:
+          'Allāhumma innī as’aluka ladhdhata an-naẓari ilā wajhik, wa-sh-shawqa ilā liqā’ik, fī ghayri ḍarrā’a muḍirrah, wa-lā fitnatin muḍillah',
+      virtue:
+          'تَسْمُو بِقَلْبِكِ فَوْقَ وَحْشَةِ الدُّنْيَا إِلَى أَعْظَمِ أُنْسٍ وَأَرْفَعِ شَوْقٍ؛ فَتَسْتَشْعِرِينَ أَنَّ أَقْرَبَ الْأُنْسِ هُوَ الشَّوْقُ إِلَى اللَّهِ.',
+      sourceText:
+          'عَنْ عَمَّارِ بْنِ يَاسِرٍ رَضِيَ اللَّهُ عَنْهُ أَنَّ النَّبِيَّ ﷺ كَانَ يَدْعُو: «... وَأَسْأَلُكَ لَذَّةَ النَّظَرِ إِلَى وَجْهِكَ، وَالشَّوْقَ إِلَى لِقَائِكَ، فِي غَيْرِ ضَرَّاءَ مُضِرَّةٍ، وَلَا فِتْنَةٍ مُضِلَّةٍ».',
+      sourceRef: 'رَوَاهُ النَّسَائِيُّ وَأَحْمَدُ',
+      practiceTip:
+          'قُولِيهَا فِي سُجُودٍ هَادِئٍ وَأَنْتِ تَسْتَحْضِرِينَ كَرَمَ اللَّهِ وَقُرْبَهُ مِنْ قَلْبِكِ.',
+      practiceIsSunnah: true,
       repetitions: 1,
     ),
 
@@ -2322,6 +2744,70 @@ class DhikrRepository {
       sourceRef: 'رَوَاهُ أَبُو دَاوُدَ وَالتِّرْمِذِيُّ',
       practiceTip:
           'رَدِّدِيهَا فِي مَجْلِسٍ هَادِئٍ وَأَنْتِ تَنْوِينَ خُطْوَةً وَاحِدَةً جَمِيلَةً تُقَرِّبُكِ مِنَ اللَّهِ الْيَوْمَ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_regret_5',
+      category: DhikrCategory.feelings,
+      emotionTag: 'regret',
+      arabicText:
+          'رَبَّنَا اغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِي أَمْرِنَا وَثَبِّتْ أَقْدَامَنَا',
+      englishText:
+          'Our Lord, forgive us our sins and the excess committed in our affairs and plant firmly our feet',
+      frenchText:
+          'Seigneur ! Pardonne-nous nos péchés ainsi que nos excès dans nos comportements, et affermis nos pas',
+      phoneticText:
+          'Rabbanā ighfir lanā dhunūbanā wa-isrāfanā fī amrinā wa-thabbit aqdāmanā',
+      virtue:
+          'تَجْمَعُ بَيْنَ طَلَبِ مَحْوِ التَّقْصِيرِ الْمَاضِي وَطَلَبِ الثَّبَاتِ فِي الْقَادِمِ؛ فَلَا يُقَيِّدُكِ النَّدَمُ بَلْ يُقَوِّي خُطْوَتَكِ.',
+      sourceText:
+          'مِنْ دُعَاءِ عِبَادِ اللَّهِ الصَّابِرِينَ فِي الْقُرْآنِ: {رَبَّنَا اغْفِرْ لَنَا ذُنُوبَنَا وَإِسْرَافَنَا فِي أَمْرِنَا وَثَبِّتْ أَقْدَامَنَا وَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ}.',
+      sourceRef: 'سُورَةُ آلِ عِمْرَانَ: 147',
+      practiceTip:
+          'بَعْدَ أَنْ تَسْأَلِي الْمَغْفِرَةَ، اسْأَلِي الثَّبَاتَ عَلَى خُطْوَةٍ جَدِيدَةٍ تَبْدَئِينَهَا الْيَوْمَ.',
+      practiceIsSunnah: false,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_regret_6',
+      category: DhikrCategory.feelings,
+      emotionTag: 'regret',
+      arabicText:
+          'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+      englishText:
+          'O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant, and I abide by Your covenant and promise as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favor upon me and I acknowledge my sin, so forgive me, for none forgives sins except You',
+      frenchText:
+          'Ô Allah ! Tu es mon Seigneur, il n’y a de divinité que Toi. C’est Toi qui m’as créé et je suis Ton serviteur. Je suis Ton engagement et Ta promesse autant que je le puis. Je me réfugie auprès de Toi contre le mal de ce que j’ai fait. Je reconnais Tes bienfaits envers moi et je reconnais mon péché. Pardonne-moi donc, car nul ne pardonne les péchés si ce n’est Toi',
+      phoneticText:
+          'Allāhumma anta rabbī lā ilāha illā ant, khalaqtanī wa-anā ‘abduk, wa-anā ‘alā ‘ahdika wa-wa‘dika mā astaṭa‘t, a‘ūdhu bika min sharri mā ṣana‘t, abū’u laka bi-ni‘matika ‘alayy, wa-abū’u bi-dhanbī fa-ghfir lī fa-innahu lā yaghfiru adh-dhunūba illā ant',
+      virtue:
+          'سَيِّدُ الِاسْتِغْفَارِ وَأَجْمَعُهُ لِمَعَانِي التَّوْبَةِ؛ يُطَهِّرُ نَدَمَكِ بِالِاعْتِرَافِ بِالنِّعْمَةِ وَالرَّجَاءِ الْوَاسِعِ فِي مَغْفِرَةِ الرَّبِّ الْكَرِيمِ.',
+      sourceText:
+          'عَنْ شَدَّادِ بْنِ أَوْسٍ رَضِيَ اللَّهُ عَنْهُ عَنِ النَّبِيِّ ﷺ: «سَيِّدُ الِاسْتِغْفَارِ أَنْ تَقُولَ: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ... فَمَنْ قَالَهَا مِنَ النَّهَارِ مُوقِنًا بِهَا، فَمَاتَ مِنْ يَوْمِهِ قَبْلَ أَنْ يُمْسِيَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ، وَمَنْ قَالَهَا مِنَ اللَّيْلِ وَهُوَ مُوقِنٌ بِهَا، فَمَاتَ قَبْلَ أَنْ يُصْبِحَ، فَهُوَ مِنْ أَهْلِ الْجَنَّةِ».',
+      sourceRef: 'رَوَاهُ الْبُخَارِيُّ',
+      practiceTip:
+          'اقْرَئِيهَا بِقَلْبٍ مُوقِنٍ صَبَاحًا وَمَسَاءً وَكُلَّمَا أَثْقَلَكِ النَّدَمُ.',
+      practiceIsSunnah: true,
+      repetitions: 1,
+    ),
+    Dhikr(
+      id: 'feel_regret_7',
+      category: DhikrCategory.feelings,
+      emotionTag: 'regret',
+      arabicText: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+      englishText:
+          'O Allah, indeed You are Pardoning and love to pardon, so pardon me',
+      frenchText:
+          'Ô Allah ! Tu es certes Celui qui efface les péchés et Tu aimes pardonner, alors pardonne-moi',
+      phoneticText: 'Allāhumma innaka ‘afuwwun tuḥibbu al-‘afwa fa-‘fu ‘annī',
+      virtue:
+          'تُذَكِّرُكِ بِاسْمِ اللَّهِ الْعَفُوِّ الَّذِي لَا يَسْتُرُ الذَّنْبَ فَحَسْبُ، بَلْ يَمْحُو أَثَرَهُ وَيُحِبُّ أَنْ يَعْفُوَ عَنْ عِبَادِهِ.',
+      sourceText:
+          'عَنْ عَائِشَةَ رَضِيَ اللَّهُ عَنْهَا أَنَّهَا قَالَتْ: يَا رَسُولَ اللَّهِ، أَرَأَيْتَ إِنْ عَلِمْتُ أَيَّ لَيْلَةٍ لَيْلَةُ الْقَدْرِ مَا أَقُولُ فِيهَا؟ قَالَ: «قُولِي: اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي».',
+      sourceRef: 'رَوَاهُ التِّرْمِذِيُّ وَابْنُ مَاجَهْ',
+      practiceTip:
+          'قُولِيهَا بِرَجَاءٍ هَادِئٍ حِينَ يُؤْلِمُكِ تَذَكُّرُ الزَّلَّةِ، فَاللَّهُ يُحِبُّ الْعَفْوَ.',
       practiceIsSunnah: true,
       repetitions: 1,
     ),

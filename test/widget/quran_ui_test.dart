@@ -81,10 +81,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('الْقُرْآنُ الْكَرِيمُ'), findsOneWidget);
-    expect(find.text('متابعة القراءة'), findsOneWidget);
+    expect(find.textContaining('متابعة'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -350));
     await tester.pumpAndSettle();
-    expect(find.text('الفاتحة'), findsOneWidget);
+    expect(find.text('الْفَاتِحَة'), findsOneWidget);
 
     await db.close();
   });

@@ -494,11 +494,11 @@ class AyahMessageDetailBody extends ConsumerWidget {
             ),
             // شريط الحرير المتدلّي بانسيابية والتفاف طبيعي على اليسار
             Positioned(
-              top: 0,
+              top: -2,
               left: 0,
               child: SilkRibbonBookmark(
                 palette: silk,
-                ribbonHeight: 146,
+                ribbonHeight: 148,
                 width: 44,
               ),
             ),

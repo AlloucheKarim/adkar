@@ -350,7 +350,7 @@ class _TasbihScreenState extends State<TasbihScreen>
         return ScaffoldWithBackground(
           appBar: AppBar(
             title: Text(
-              'سُبْحَتِي'.preventOrphan(),
+              'سَبْحَتِي'.preventOrphan(),
               style: AppTypography.thuluth(
                 fontSize: 28,
               ).copyWith(color: primaryColor),
