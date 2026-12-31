@@ -86,24 +86,24 @@ class _SilkRibbonPainter extends CustomPainter {
     final w = size.width;
     final h = ribbonHeight;
 
-    // 1. الجزء العلوي الملتفّ للخلف بانسيابية S-curve (من أعلى الحافة حتى نقطة الالتفاف)
+    // 1. الجزء العلوي الملتفّ للخلف بانسيابية S-curve (متصل بلا أي انقطاع عند الالتواء)
     final upper = Path()
       ..moveTo(w * 0.44, 0)
       ..lineTo(w * 0.70, 0)
-      ..cubicTo(w * 0.72, h * 0.24, w * 0.64, h * 0.42, w * 0.37, h * 0.60)
-      ..quadraticBezierTo(w * 0.28, h * 0.66, w * 0.27, h * 0.69)
-      ..quadraticBezierTo(w * 0.26, h * 0.62, w * 0.32, h * 0.54)
+      ..cubicTo(w * 0.72, h * 0.24, w * 0.64, h * 0.42, w * 0.39, h * 0.60)
+      ..quadraticBezierTo(w * 0.295, h * 0.665, w * 0.295, h * 0.705)
+      ..quadraticBezierTo(w * 0.265, h * 0.64, w * 0.32, h * 0.54)
       ..cubicTo(w * 0.50, h * 0.36, w * 0.46, h * 0.22, w * 0.44, 0)
       ..close();
 
-    // 2. الجزء السفلي بعد الالتفاف (يلفّ بلطف نحو اليمين ويجتمع في طيّة ناعمة فوق الشرّابة)
+    // 2. الجزء السفلي بعد الالتفاف (يتداخل بنعومة داخل ثنية الالتواء حتى الشرّابة بلا فجوة)
     final lower = Path()
-      ..moveTo(w * 0.27, h * 0.69)
-      ..cubicTo(w * 0.24, h * 0.78, w * 0.34, h * 0.90, w * 0.47, h * 0.985)
+      ..moveTo(w * 0.285, h * 0.645)
+      ..cubicTo(w * 0.25, h * 0.77, w * 0.34, h * 0.90, w * 0.47, h * 0.985)
       ..quadraticBezierTo(w * 0.50, h * 1.01, w * 0.54, h * 0.995)
       ..quadraticBezierTo(w * 0.59, h * 0.94, w * 0.53, h * 0.87)
-      ..cubicTo(w * 0.42, h * 0.79, w * 0.31, h * 0.74, w * 0.32, h * 0.66)
-      ..quadraticBezierTo(w * 0.28, h * 0.65, w * 0.27, h * 0.69)
+      ..cubicTo(w * 0.42, h * 0.79, w * 0.335, h * 0.73, w * 0.34, h * 0.625)
+      ..quadraticBezierTo(w * 0.305, h * 0.615, w * 0.285, h * 0.645)
       ..close();
 
     // ظل ناعم طبيعي يرافق منحنى الشريط

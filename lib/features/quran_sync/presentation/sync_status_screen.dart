@@ -43,21 +43,21 @@ class _QuranSyncStatusScreenState extends ConsumerState<QuranSyncStatusScreen> {
       await ref
           .read(contentSyncServiceProvider)
           .sync(spec, forceBootstrap: forceBootstrap);
+      if (!mounted) return;
       ref.invalidate(quranChaptersProvider);
       ref.invalidate(quranSyncStatesProvider);
       ref.invalidate(quranCachedStatsProvider);
     } catch (e) {
+      if (!mounted) return;
       ref.invalidate(quranSyncStatesProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'تعذّرت المزامنة. راجعي سجل المزامنة بالأسفل لمزيد من التفاصيل.',
-            ),
-            backgroundColor: Colors.redAccent.shade700,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'تعذّرت المزامنة. راجعي سجل المزامنة بالأسفل لمزيد من التفاصيل.',
           ),
-        );
-      }
+          backgroundColor: Colors.redAccent.shade700,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _running = false);
     }

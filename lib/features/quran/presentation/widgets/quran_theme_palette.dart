@@ -150,6 +150,6 @@ class QuranThemePalette {
     if (isDarkMushafPage(theme)) {
       return const Color(0xFFFAF3E6);
     }
-    return const Color(0xFF332022);
+    return const Color(0xFF120E0C);
   }
 }

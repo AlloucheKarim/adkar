@@ -32,6 +32,7 @@ class VerseTranslationsSheet extends StatefulWidget {
   final QuranThemePalette palette;
   final QuranApiClient apiClient;
   final double arabicFontSize;
+  final bool isWarsh;
 
   const VerseTranslationsSheet({
     super.key,
@@ -40,6 +41,7 @@ class VerseTranslationsSheet extends StatefulWidget {
     required this.palette,
     required this.apiClient,
     required this.arabicFontSize,
+    this.isWarsh = false,
   });
 
   @override
@@ -88,6 +90,20 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
         .trim();
   }
 
+  /// مواءمة ترقيم الفاتحة في ورش مع مصادر الترجمة المعتمدة على عدّ حفص.
+  String get _lookupVerseKey {
+    final key = widget.verse.verseKey;
+    if (!widget.isWarsh) return key;
+    final parts = key.split(':');
+    if (parts.length == 2 && parts[0] == '1') {
+      final v = int.tryParse(parts[1]);
+      if (v != null && v >= 1 && v <= 7) {
+        return '1:${v < 7 ? v + 1 : 7}';
+      }
+    }
+    return key;
+  }
+
   Future<({String text, String source})?> _fetchRemoteTranslation({
     required int translationId,
     required String cacheKey,
@@ -105,7 +121,7 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
 
     try {
       final json = await widget.apiClient.getJson(
-        '/verses/by_key/${Uri.encodeComponent(widget.verse.verseKey)}',
+        '/verses/by_key/${Uri.encodeComponent(_lookupVerseKey)}',
         queryParameters: {
           'translations': '$translationId',
           'translation_fields': 'resource_name,language_name',
@@ -131,7 +147,7 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
   Future<void> _loadFrenchFallback() async {
     final res = await _fetchRemoteTranslation(
       translationId: _frenchTranslationId,
-      cacheKey: 'qf_fr_tr_${widget.verse.verseKey}',
+      cacheKey: 'qf_fr_tr_$_lookupVerseKey',
       fallbackSource: 'Montada Islamic Foundation',
     );
     if (!mounted) return;
@@ -145,7 +161,7 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
   Future<void> _loadEnglish() async {
     final res = await _fetchRemoteTranslation(
       translationId: _englishTranslationId,
-      cacheKey: 'qf_en_tr_${widget.verse.verseKey}',
+      cacheKey: 'qf_en_tr_$_lookupVerseKey',
       fallbackSource: 'M.A.S. Abdel Haleem',
     );
     if (!mounted) return;
@@ -158,7 +174,7 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
 
   Future<void> _loadRussian() async {
     const fallbackSource = 'Elmir Kuliev';
-    final cacheKey = 'aq_ru_kuliev_${widget.verse.verseKey}';
+    final cacheKey = 'aq_ru_kuliev_$_lookupVerseKey';
     try {
       final prefs = await SharedPreferences.getInstance();
       final cached = prefs.getString(cacheKey);
@@ -176,7 +192,7 @@ class VerseTranslationsSheetState extends State<VerseTranslationsSheet> {
     String? text;
     try {
       final resp = await _externalDio.get<dynamic>(
-        'https://api.alquran.cloud/v1/ayah/${Uri.encodeComponent(widget.verse.verseKey)}/ru.kuliev',
+        'https://api.alquran.cloud/v1/ayah/${Uri.encodeComponent(_lookupVerseKey)}/ru.kuliev',
       );
       if (resp.statusCode == 200 && resp.data != null) {
         final body = resp.data is String

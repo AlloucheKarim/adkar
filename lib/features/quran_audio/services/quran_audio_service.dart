@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/audio_exclusivity.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../../core/errors/quran_exceptions.dart';
 import '../../../core/network/quran_api_client.dart';
@@ -541,7 +542,18 @@ class QuranAudioService {
           _currentOfflineFilePath = downloaded.filePath;
           await _resetPlayerForNewSource(forceStop: true);
           await _player.setLoopMode(LoopMode.off);
-          await _player.setFilePath(downloaded.filePath);
+          await _player.setAudioSource(
+            AudioSource.file(
+              downloaded.filePath,
+              tag: _buildMediaItem(
+                id: 'offline_${reciter.id}_$chapterId',
+                chapterId: chapterId,
+                verseKey: startVerseKey,
+                chapterName: _chapterNamesCache[chapterId] ?? _state.chapterName,
+                reciterName: reciter.name,
+              ),
+            ),
+          );
           await _player.setSpeed(effectiveSpeed);
           _updateState(
             _state.copyWith(
@@ -563,6 +575,11 @@ class QuranAudioService {
       final List<QuranRecitationAudio> audios;
       if (EveryAyahReciters.isHusaryWarsh(reciter.id)) {
         audios = await EveryAyahReciters.fetchHusaryWarshAudios(chapterId);
+      } else if (EveryAyahReciters.isQuranHubWarsh(reciter.id)) {
+        audios = await EveryAyahReciters.fetchQuranHubWarshAudios(
+          reciter.id,
+          chapterId,
+        );
       } else if (EveryAyahReciters.isEveryAyahId(reciter.id)) {
         final fallbackCount = ch?.versesCount ??
             (chapterId == 1
@@ -642,6 +659,78 @@ class QuranAudioService {
     }
   }
 
+  /// يشغّل قائمة آيات جاهزة مباشرةً عبر المشغّل الموحّد (مفيد لمعاينة ورش أو قوائم خارجية).
+  Future<void> playDirectQueue({
+    required int chapterId,
+    required String chapterName,
+    required int reciterId,
+    required String reciterName,
+    required List<QuranRecitationAudio> queue,
+    int startIndex = 0,
+  }) async {
+    if (queue.isEmpty) return;
+    await AudioExclusivity.claim(this, stop);
+    _playbackSessionToken++;
+    final sessionToken = _playbackSessionToken;
+    _pauseTimer?.cancel();
+    _pendingPauseAction = null;
+    _currentOfflineFilePath = null;
+    _trackArmed = false;
+    _stopRequested = false;
+
+    _chapterNamesCache[chapterId] = chapterName;
+    final safeIndex = startIndex.clamp(0, queue.length - 1);
+    final first = queue[safeIndex];
+    _hasActiveRepeatConfig = false;
+    _repeatConfig = RecitationRepeatConfig(
+      startChapterId: chapterId,
+      startVerse: verseNumberFromKey(first.verseKey),
+    );
+    _currentVerseRepeatCount = 1;
+    _currentRangeRepeatCount = 1;
+    _currentQueue = queue;
+    _queueIndex = safeIndex;
+
+    await _ensureAudioSession();
+    _updateState(
+      _state.copyWith(
+        isLoading: true,
+        isPlaying: false,
+        isPausingBetweenRepeats: false,
+        chapterId: chapterId,
+        chapterName: chapterName,
+        verseKey: first.verseKey,
+        reciterId: reciterId,
+        reciterName: reciterName,
+        position: Duration.zero,
+        duration: Duration.zero,
+        isOfflineSource: false,
+        currentVerseRepeat: 1,
+        totalVerseRepeats: 1,
+        currentRangeRepeat: 1,
+        totalRangeRepeats: 1,
+        queueLength: queue.length,
+        queueIndex: safeIndex,
+        clearError: true,
+      ),
+    );
+
+    try {
+      await _playQueueIndex(_queueIndex, sessionToken);
+    } catch (e) {
+      if (sessionToken != _playbackSessionToken) return;
+      _updateState(
+        _state.copyWith(
+          isLoading: false,
+          isPlaying: false,
+          errorMessage: e is QuranException
+              ? e.message
+              : 'تعذّر تشغيل التلاوة الصوتية.',
+        ),
+      );
+    }
+  }
+
   /// Réinitialise proprement le lecteur avant un changement de piste ou un replay.
   /// Indispensable sur `just_audio_web` 0.4.16 où `onEnded()` laisse `playing == true`
   /// et `_playing == true`, rendant un simple `seek(0) + play()` inopérant.
@@ -657,7 +746,37 @@ class QuranAudioService {
     }
   }
 
+  MediaItem _buildMediaItem({
+    required String id,
+    required int chapterId,
+    String? verseKey,
+    String? chapterName,
+    String? reciterName,
+  }) {
+    final surahLabel = (chapterName != null && chapterName.isNotEmpty)
+        ? 'سورة $chapterName'
+        : 'سورة $chapterId';
+    final title = (verseKey != null && verseKey.isNotEmpty)
+        ? '$surahLabel • $verseKey'
+        : surahLabel;
+    return MediaItem(
+      id: id,
+      album: 'أذكار المسلمة',
+      title: title,
+      artist: (reciterName != null && reciterName.isNotEmpty)
+          ? reciterName
+          : 'القرآن الكريم',
+    );
+  }
+
   Future<void> _setItemSource(QuranRecitationAudio item) async {
+    final mediaItem = _buildMediaItem(
+      id: '${item.reciterId}_${item.chapterId}_${item.isChapterLevel ? 'full' : item.verseKey}',
+      chapterId: item.chapterId,
+      verseKey: item.isChapterLevel ? null : item.verseKey,
+      chapterName: _chapterNamesCache[item.chapterId] ?? _state.chapterName,
+      reciterName: _state.reciterName,
+    );
     final seg = item.segmentsJson;
     if (seg != null && seg.contains('clip_start_ms')) {
       try {
@@ -671,6 +790,7 @@ class QuranAudioService {
                 child: AudioSource.uri(Uri.parse(item.audioUrl)),
                 start: Duration(milliseconds: startMs),
                 end: Duration(milliseconds: endMs),
+                tag: mediaItem,
               ),
             );
             return;
@@ -680,7 +800,9 @@ class QuranAudioService {
         if (kDebugMode) debugPrint('QuranAudioService cache error: $e');
       }
     }
-    await _player.setUrl(item.audioUrl);
+    await _player.setAudioSource(
+      AudioSource.uri(Uri.parse(item.audioUrl), tag: mediaItem),
+    );
   }
 
   Future<void> _playQueueIndex(int index, int sessionToken) async {
@@ -689,8 +811,16 @@ class QuranAudioService {
     final item = _currentQueue[index];
     _currentOfflineFilePath = null;
     _trackArmed = false;
+    if (kDebugMode) {
+      debugPrint(
+        '[QURAN_AUDIO] playQueueIndex idx=$index/${_currentQueue.length} '
+        'v=${item.verseKey} url=${item.audioUrl}',
+      );
+    }
     try {
-      await _resetPlayerForNewSource(forceStop: false);
+      // forceStop: true garantit une vraie réinitialisation HTMLAudioElement/native
+      // lors du passage d'une آية à une autre (skipNext / skipPrevious / auto-next).
+      await _resetPlayerForNewSource(forceStop: true);
       if (sessionToken != _playbackSessionToken || _stopRequested) return;
       await _player.setLoopMode(LoopMode.off);
       await _setItemSource(item);
@@ -743,7 +873,19 @@ class QuranAudioService {
       if (sessionToken != _playbackSessionToken || _stopRequested) return;
       await _player.setLoopMode(LoopMode.off);
       if (_currentOfflineFilePath != null) {
-        await _player.setFilePath(_currentOfflineFilePath!);
+        final chId = _state.chapterId ?? 1;
+        await _player.setAudioSource(
+          AudioSource.file(
+            _currentOfflineFilePath!,
+            tag: _buildMediaItem(
+              id: 'offline_${_state.reciterId ?? 0}_$chId',
+              chapterId: chId,
+              verseKey: _state.verseKey,
+              chapterName: _chapterNamesCache[chId] ?? _state.chapterName,
+              reciterName: _state.reciterName,
+            ),
+          ),
+        );
       } else if (_currentQueue.isNotEmpty &&
           _queueIndex < _currentQueue.length) {
         await _setItemSource(_currentQueue[_queueIndex]);
@@ -970,6 +1112,11 @@ class QuranAudioService {
     _pauseTimer?.cancel();
     _pendingPauseAction = null;
     _currentVerseRepeatCount = 1;
+    if (kDebugMode) {
+      debugPrint(
+        '[QURAN_AUDIO] skipNext pressed idx=$_queueIndex/${_currentQueue.length}',
+      );
+    }
     if (_currentQueue.isNotEmpty && _queueIndex + 1 < _currentQueue.length) {
       _queueIndex += 1;
       await _playQueueIndex(_queueIndex, token);
@@ -983,6 +1130,11 @@ class QuranAudioService {
     _pauseTimer?.cancel();
     _pendingPauseAction = null;
     _currentVerseRepeatCount = 1;
+    if (kDebugMode) {
+      debugPrint(
+        '[QURAN_AUDIO] skipPrevious pressed idx=$_queueIndex/${_currentQueue.length}',
+      );
+    }
     if (_currentQueue.isNotEmpty && _queueIndex > 0) {
       _queueIndex -= 1;
       await _playQueueIndex(_queueIndex, token);

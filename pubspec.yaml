@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.2.0+14
+version: 2.3.0+15
 
 environment:
   sdk: ^3.10.7
@@ -43,14 +43,17 @@ dependencies:
   adhan: ^2.0.0+1
   geolocator: ^13.0.4
   share_plus: ^10.1.4
+  url_launcher: ^6.3.1
   image_picker: ^1.2.3
   flutter_riverpod: ^3.3.2
   dio: ^5.11.1
+  archive: ^4.0.0
   drift: ">=2.30.0 <2.34.2"
   sqlite3_flutter_libs: ^0.6.0+eol
   path_provider: ^2.1.6
   path: ^1.9.1
   just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
   audio_session: ^0.2.4
   connectivity_plus: ^7.3.2
   workmanager: ^0.10.10
@@ -100,6 +103,7 @@ flutter:
     - assets/data/quran/hifz_heart_layout.json
     - assets/data/quran/ayah_messages_ar.json
     - assets/data/quran/ayah_messages_ar_approved.json
+    - assets/data/quran/warsh_v30_604.zip
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -119,6 +123,9 @@ flutter:
     - family: UthmanicHafs
       fonts:
         - asset: assets/fonts/UthmanicHafs.ttf
+    - family: NotoNaskhWarsh
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package

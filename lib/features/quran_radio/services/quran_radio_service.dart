@@ -6,6 +6,7 @@ import '../../../core/audio_exclusivity.dart';
 
 import 'package:dio/dio.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../quran/domain/entities/quran_entities.dart';
 
@@ -122,7 +123,17 @@ class QuranRadioService {
     try {
       await AudioExclusivity.claim(this, stop);
       await _player.stop();
-      await _player.setUrl(station.url);
+      await _player.setAudioSource(
+        AudioSource.uri(
+          Uri.parse(station.url),
+          tag: MediaItem(
+            id: 'radio_${station.id}',
+            album: 'إذاعة القرآن الكريم',
+            title: station.name,
+            artist: 'بث مباشر • أذكار المسلمة',
+          ),
+        ),
+      );
       if (_activeStation?.id != station.id) return;
       await _player.play();
       _emit(

@@ -26,6 +26,7 @@ void main() {
     registerFallbackValue(LoopMode.off);
     registerFallbackValue(Duration.zero);
     registerFallbackValue(RecitationScope.ayah);
+    registerFallbackValue(AudioSource.uri(Uri.parse('https://example/0.mp3')));
   });
 
   group('QuranAudioService.filterAndSortQueue', () {
@@ -323,8 +324,9 @@ void main() {
       when(() => player.setLoopMode(any())).thenAnswer((_) async {});
       when(() => player.setSpeed(any())).thenAnswer((_) async {});
       when(() => player.seek(any())).thenAnswer((_) async {});
-      when(() => player.setUrl(any())).thenAnswer((inv) async {
-        final url = inv.positionalArguments.first as String;
+      when(() => player.setAudioSource(any())).thenAnswer((inv) async {
+        final src = inv.positionalArguments.first as AudioSource;
+        final url = src is UriAudioSource ? src.uri.toString() : src.toString();
         loadedUrls.add(url);
         simulatedProcessing = ProcessingState.loading;
         processingCtrl.add(simulatedProcessing);
@@ -491,6 +493,25 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(playCalls, 2);
       expect(service.state.verseKey, '2:2');
+    });
+
+    test('skipNext and skipPrevious navigate forward and backward through ayahs', () async {
+      await service.playChapter(
+        reciter: alAfasy,
+        chapterId: 2,
+        chapterName: 'البقرة',
+        startVerseKey: '2:2',
+      );
+      expect(service.state.verseKey, '2:2');
+      expect(loadedUrls.last, endsWith('002002.mp3'));
+
+      await service.skipNext();
+      expect(service.state.verseKey, '2:3');
+      expect(loadedUrls.last, endsWith('002003.mp3'));
+
+      await service.skipPrevious();
+      expect(service.state.verseKey, '2:2');
+      expect(loadedUrls.last, endsWith('002002.mp3'));
     });
   });
 }

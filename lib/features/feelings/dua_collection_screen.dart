@@ -5,6 +5,7 @@ import '../../core/design_system.dart';
 import '../../core/theme_service.dart';
 import '../../shared/scaffold_with_background.dart';
 import '../../shared/share_card_sheet.dart';
+import '../quran/presentation/widgets/mushaf_verse_rosette.dart';
 import 'data/heart_duas_data.dart';
 
 enum DuaCollectionMode { ruqyah, istikhara, kitabSunnah, bestDuaMethod }
@@ -671,6 +672,129 @@ class _DuaCard extends StatelessWidget {
     required this.onShare,
   });
 
+  static String _toArabicDigits(int number) {
+    const western = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    var result = number.toString();
+    for (var i = 0; i < western.length; i++) {
+      result = result.replaceAll(western[i], arabic[i]);
+    }
+    return result;
+  }
+
+  Widget _buildDecoratedText({
+    required HeartDuaItem item,
+    required bool isQuran,
+    required bool isNightMode,
+    required Color primaryColor,
+  }) {
+    final baseStyle = isQuran
+        ? AppTypography.scheherazade(
+            fontSize: 22,
+            color: primaryColor,
+          ).copyWith(height: 1.95)
+        : AppTypography.arabic(fontSize: 18).copyWith(
+            color: primaryColor,
+            height: 1.85,
+          );
+
+    if (!item.text.contains('۝')) {
+      return Text(
+        item.text,
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        style: baseStyle,
+      );
+    }
+
+    final parts = item.text.split('۝');
+    final match = RegExp(r':\s*(\d+)(?:\s*-\s*(\d+))?').firstMatch(item.source);
+    final startVerse =
+        match != null ? int.tryParse(match.group(1)!) : null;
+    final endVerse = match != null && match.group(2) != null
+        ? int.tryParse(match.group(2)!)
+        : null;
+    final isFatiha = item.source.contains('الفاتحة');
+    final startsWithSeparateBasmala = !isFatiha &&
+        parts.first.trim().startsWith('بِسْمِ اللَّهِ الرَّحْمَ');
+
+    final spans = <InlineSpan>[];
+    var currentVerse = startVerse;
+
+    for (var i = 0; i < parts.length; i++) {
+      var seg = parts[i].trim();
+      final isLast = i == parts.length - 1;
+      // إزالة النقطة الزائدة في نهاية الآية قبل زخرفة الرقم فقط للعرض النظيف
+      if (isLast && endVerse != null && seg.endsWith('.')) {
+        seg = seg.substring(0, seg.length - 1).trim();
+      }
+      if (seg.isEmpty) continue;
+
+      spans.add(TextSpan(text: seg));
+
+      final isSeparateBasmalaSeg = i == 0 && startsWithSeparateBasmala;
+      if (isSeparateBasmalaSeg) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Icon(
+                Icons.auto_awesome,
+                size: 13,
+                color: isNightMode
+                    ? const Color(0xFFDAB47B)
+                    : const Color(0xFFB98B52),
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      if (!isLast || endVerse != null) {
+        if (currentVerse != null) {
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: MushafVerseRosetteMarker(
+                  digitText: _toArabicDigits(currentVerse),
+                  size: 21,
+                  isDarkPage: isNightMode,
+                ),
+              ),
+            ),
+          );
+          currentVerse++;
+        } else {
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 13,
+                  color: isNightMode
+                      ? const Color(0xFFDAB47B)
+                      : const Color(0xFFB98B52),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    return Text.rich(
+      TextSpan(style: baseStyle, children: spans),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isQuran = item.group == 'quran' || item.group == 'ruqyah_quran';
@@ -746,19 +870,11 @@ class _DuaCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
-            Text(
-              item.text,
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.rtl,
-              style: isQuran
-                  ? AppTypography.scheherazade(
-                      fontSize: 22,
-                      color: primaryColor,
-                    ).copyWith(height: 1.95)
-                  : AppTypography.arabic(fontSize: 18).copyWith(
-                      color: primaryColor,
-                      height: 1.85,
-                    ),
+            _buildDecoratedText(
+              item: item,
+              isQuran: isQuran,
+              isNightMode: isNightMode,
+              primaryColor: primaryColor,
             ),
             if (item.note != null && item.note!.trim().isNotEmpty) ...[
               const SizedBox(height: 8),

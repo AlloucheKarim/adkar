@@ -17,9 +17,19 @@ import '../domain/mushaf_ribbon_bookmark.dart';
 import 'providers/mushaf_ribbon_bookmarks_provider.dart';
 import 'widgets/mushaf_ribbons_sheet.dart';
 
-/// شاشة الآيات المفضلة والملاحظات الشخصية (محفوظة محلياً).
-class QuranBookmarksScreen extends ConsumerWidget {
+/// شاشة العلامات والملاحظات الشخصية (محفوظة محلياً) مع تصنيف واضح لكل نوع.
+class QuranBookmarksScreen extends ConsumerStatefulWidget {
   const QuranBookmarksScreen({super.key});
+
+  @override
+  ConsumerState<QuranBookmarksScreen> createState() =>
+      _QuranBookmarksScreenState();
+}
+
+enum _BookmarksTab { all, bookmarks, notes, review }
+
+class _QuranBookmarksScreenState extends ConsumerState<QuranBookmarksScreen> {
+  _BookmarksTab _tab = _BookmarksTab.all;
 
   String _formatVerseLabel(QuranBookmark b) {
     final parts = b.verseKey.split(':');
@@ -162,9 +172,10 @@ class QuranBookmarksScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final bookmarksAsync = ref.watch(quranBookmarksProvider);
-    final hasFlagged = ref.watch(hifzFlaggedVersesProvider).isNotEmpty;
+    final flaggedSet = ref.watch(hifzFlaggedVersesProvider);
+    final hasFlagged = flaggedSet.isNotEmpty;
     final placedRibbons =
         ref.watch(mushafRibbonBookmarksProvider).placedRibbons;
 
@@ -179,7 +190,7 @@ class QuranBookmarksScreen extends ConsumerWidget {
               children: [
                 QuranVintageHeader(
                   palette: palette,
-                  title: 'الْفَوَاصِلُ وَالْمُفَضَّلَةُ',
+                  title: 'الْعَلَامَاتُ وَالْمُلَاحَظَاتُ',
                 ),
                 Expanded(
                   child: bookmarksAsync.when(
@@ -189,76 +200,85 @@ class QuranBookmarksScreen extends ConsumerWidget {
                     error: (_, _) => QuranEmptyStateCard(
                       palette: palette,
                       icon: Icons.error_outline_rounded,
-                      title: 'تعذّر تحميل المفضلة',
+                      title: 'تعذّر تحميل العلامات',
                       subtitle: 'حاولي إعادة فتح الصفحة بعد قليل.',
                     ),
                     data: (bookmarks) {
+                      final notesOnly = bookmarks
+                          .where((b) => b.hasNote)
+                          .toList(growable: false);
+                      final bookmarksOnly = bookmarks
+                          .where((b) => !b.hasNote)
+                          .toList(growable: false);
+
                       if (bookmarks.isEmpty &&
                           !hasFlagged &&
                           placedRibbons.isEmpty) {
                         return QuranEmptyStateCard(
                           palette: palette,
                           icon: Icons.bookmark_border_rounded,
-                          title: 'لم تُضف أي فاصلة أو آية بعد',
+                          title: 'لم تُضف أي علامة أو ملاحظة بعد',
                           subtitle:
-                              'افتحي المصحف واضغطي على أيقونة الفاصل أعلى الصفحة لوضع شريط حريري ملون، أو اضغطي مطوّلاً على أي آية لحفظها.',
+                              'افتحي المصحف واضغطي على أيقونة الفاصل أعلى الصفحة لوضع شريط حريري، أو اضغطي على أي آية لحفظها أو إضافة ملاحظتكِ.',
                         );
                       }
 
-                      final ribbonSectionCount =
-                          placedRibbons.isNotEmpty ? 1 : 0;
-                      final flaggedCount = hasFlagged ? 1 : 0;
+                      final counts = <_BookmarksTab, int>{
+                        _BookmarksTab.all: bookmarks.length +
+                            placedRibbons.length +
+                            flaggedSet.length,
+                        _BookmarksTab.bookmarks:
+                            bookmarksOnly.length + placedRibbons.length,
+                        _BookmarksTab.notes: notesOnly.length,
+                        _BookmarksTab.review: flaggedSet.length,
+                      };
 
-                      if (bookmarks.isEmpty) {
-                        return ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                          children: [
-                            if (placedRibbons.isNotEmpty) ...[
-                              _PlacedRibbonsSection(
-                                ribbons: placedRibbons,
-                                palette: palette,
-                              ),
-                              const SizedBox(height: 14),
-                            ],
-                            if (hasFlagged) ...[
-                              HifzFlaggedVersesCard(palette: palette),
-                              const SizedBox(height: 16),
-                            ],
-                            QuranEmptyStateCard(
-                              palette: palette,
-                              icon: Icons.bookmark_border_rounded,
-                              title: 'لم تُحفظ أي آية في المفضلة بعد',
-                              subtitle:
-                                  'اضغطي مطوّلاً على أي آية أثناء القراءة لحفظها مع تأملكِ الخاص.',
+                      final children = <Widget>[];
+
+                      Widget sectionLabel(String title, IconData icon) =>
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: 4,
+                              bottom: 8,
+                              right: 4,
+                              left: 4,
                             ),
-                          ],
-                        );
-                      }
+                            child: Row(
+                              children: [
+                                Icon(icon, size: 15, color: palette.deepGold),
+                                const SizedBox(width: 6),
+                                Text(
+                                  title,
+                                  style: AppTypography.uiBody(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.deepGold,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Container(
+                                    height: 0.75,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          palette.goldBorder
+                                              .withValues(alpha: 0.55),
+                                          palette.goldBorder
+                                              .withValues(alpha: 0.0),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
 
-                      return ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                        itemCount:
-                            bookmarks.length + ribbonSectionCount + flaggedCount,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          var offset = 0;
-                          if (placedRibbons.isNotEmpty) {
-                            if (index == 0) {
-                              return _PlacedRibbonsSection(
-                                ribbons: placedRibbons,
-                                palette: palette,
-                              );
-                            }
-                            offset++;
-                          }
-                          if (hasFlagged) {
-                            if (index == offset) {
-                              return HifzFlaggedVersesCard(palette: palette);
-                            }
-                            offset++;
-                          }
-                          final b = bookmarks[index - offset];
-                          return QuranDoubleGoldCard(
+                      Widget buildBookmarkCard(QuranBookmark b) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: QuranDoubleGoldCard(
                             palette: palette,
                             padding: const EdgeInsets.all(14),
                             onTap: () async {
@@ -301,12 +321,34 @@ class QuranBookmarksScreen extends ConsumerWidget {
                                       child: Text(
                                         _formatVerseLabel(b),
                                         style: AppTypography.uiBody(
-                                          fontSize: 12.5,
+                                          fontSize: 12.2,
                                           fontWeight: FontWeight.w600,
                                           color: palette.deepGold,
                                         ),
                                       ),
                                     ),
+                                    if (b.hasNote) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: palette.sagePastel,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          'ملاحظة',
+                                          style: AppTypography.uiBody(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: palette.sageText,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     const Spacer(),
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
@@ -321,7 +363,7 @@ class QuranBookmarksScreen extends ConsumerWidget {
                                     ),
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      tooltip: 'حذف من المفضلة',
+                                      tooltip: 'حذف من العلامات',
                                       icon: Icon(
                                         Icons.delete_outline_rounded,
                                         color: palette.textSecondary,
@@ -350,7 +392,7 @@ class QuranBookmarksScreen extends ConsumerWidget {
                                     ),
                                   ),
                                 ],
-                                if (b.note != null && b.note!.isNotEmpty) ...[
+                                if (b.hasNote) ...[
                                   const SizedBox(height: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -365,19 +407,181 @@ class QuranBookmarksScreen extends ConsumerWidget {
                                             .withValues(alpha: 0.7),
                                       ),
                                     ),
-                                    child: Text(
-                                      b.note!,
-                                      style: AppTypography.uiBody(
-                                        fontSize: 13,
-                                        color: palette.textSecondary,
-                                      ).copyWith(height: 1.45),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.edit_note_rounded,
+                                          size: 15,
+                                          color: palette.deepGold,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            b.note!,
+                                            style: AppTypography.uiBody(
+                                              fontSize: 13,
+                                              color: palette.textSecondary,
+                                            ).copyWith(height: 1.45),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ],
                             ),
+                          ),
+                        );
+                      }
+
+                      if (_tab == _BookmarksTab.all) {
+                        if (placedRibbons.isNotEmpty) {
+                          children
+                            ..add(
+                              _PlacedRibbonsSection(
+                                ribbons: placedRibbons,
+                                palette: palette,
+                              ),
+                            )
+                            ..add(const SizedBox(height: 12));
+                        }
+                        if (hasFlagged) {
+                          children
+                            ..add(
+                              sectionLabel(
+                                'للمراجعة والتثبيت',
+                                Icons.flag_rounded,
+                              ),
+                            )
+                            ..add(HifzFlaggedVersesCard(palette: palette))
+                            ..add(const SizedBox(height: 12));
+                        }
+                        if (notesOnly.isNotEmpty) {
+                          children.add(
+                            sectionLabel(
+                              'ملاحظات وتأمّلات شخصية',
+                              Icons.edit_note_rounded,
+                            ),
                           );
-                        },
+                          for (final b in notesOnly) {
+                            children.add(buildBookmarkCard(b));
+                          }
+                          children.add(const SizedBox(height: 6));
+                        }
+                        if (bookmarksOnly.isNotEmpty) {
+                          children.add(
+                            sectionLabel(
+                              'آيات محفوظة',
+                              Icons.bookmark_rounded,
+                            ),
+                          );
+                          for (final b in bookmarksOnly) {
+                            children.add(buildBookmarkCard(b));
+                          }
+                        }
+                      } else if (_tab == _BookmarksTab.bookmarks) {
+                        if (placedRibbons.isNotEmpty) {
+                          children
+                            ..add(
+                              _PlacedRibbonsSection(
+                                ribbons: placedRibbons,
+                                palette: palette,
+                              ),
+                            )
+                            ..add(const SizedBox(height: 12));
+                        }
+                        if (bookmarksOnly.isNotEmpty) {
+                          for (final b in bookmarksOnly) {
+                            children.add(buildBookmarkCard(b));
+                          }
+                        } else if (placedRibbons.isEmpty) {
+                          children.add(
+                            QuranEmptyStateCard(
+                              palette: palette,
+                              icon: Icons.bookmark_border_rounded,
+                              title: 'لا توجد علامات محفوظة بعد',
+                              subtitle:
+                                  'احفظي آية أو ضعي شريط فاصل حريري لتظهر هنا.',
+                            ),
+                          );
+                        }
+                      } else if (_tab == _BookmarksTab.notes) {
+                        if (notesOnly.isNotEmpty) {
+                          for (final b in notesOnly) {
+                            children.add(buildBookmarkCard(b));
+                          }
+                        } else {
+                          children.add(
+                            QuranEmptyStateCard(
+                              palette: palette,
+                              icon: Icons.edit_note_rounded,
+                              title: 'لا توجد ملاحظات شخصية بعد',
+                              subtitle:
+                                  'اضغطي على أيقونة القلم بجانب أي آية محفوظة لكتابة تأملكِ.',
+                            ),
+                          );
+                        }
+                      } else if (_tab == _BookmarksTab.review) {
+                        if (hasFlagged) {
+                          children.add(HifzFlaggedVersesCard(palette: palette));
+                        } else {
+                          children.add(
+                            QuranEmptyStateCard(
+                              palette: palette,
+                              icon: Icons.flag_outlined,
+                              title: 'لا توجد آيات للمراجعة حالياً',
+                              subtitle:
+                                  'في وضع اختبار الحفظ، اضغطي مطوّلاً على أي آية لتعليم موضع الخطأ ومراجعته هنا.',
+                            ),
+                          );
+                        }
+                      }
+
+                      return Column(
+                        children: [
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                            child: Row(
+                              children: [
+                                for (final entry in const [
+                                  (tab: _BookmarksTab.all, label: 'الكل'),
+                                  (
+                                    tab: _BookmarksTab.bookmarks,
+                                    label: 'العلامات',
+                                  ),
+                                  (
+                                    tab: _BookmarksTab.notes,
+                                    label: 'الملاحظات',
+                                  ),
+                                  (
+                                    tab: _BookmarksTab.review,
+                                    label: 'للمراجعة',
+                                  ),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 7),
+                                    child: _FilterChipPill(
+                                      label: entry.label,
+                                      count: counts[entry.tab] ?? 0,
+                                      selected: _tab == entry.tab,
+                                      palette: palette,
+                                      onTap: () =>
+                                          setState(() => _tab = entry.tab),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
+                              children: children,
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -387,6 +591,96 @@ class QuranBookmarksScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _FilterChipPill extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final QuranThemePalette palette;
+  final VoidCallback onTap;
+
+  const _FilterChipPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isNight = palette.isNightMode;
+    return Material(
+      color: Colors.transparent,
+      shape: const StadiumBorder(),
+      child: Ink(
+        decoration: ShapeDecoration(
+          gradient: selected
+              ? LinearGradient(
+                  colors: isNight
+                      ? const [Color(0xFFC2955B), Color(0xFF9A6E3C)]
+                      : const [Color(0xFFC99C62), Color(0xFFAE804A)],
+                )
+              : null,
+          color: selected ? null : palette.cardBackground,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: selected
+                  ? Colors.transparent
+                  : palette.goldBorder.withValues(alpha: 0.45),
+              width: 0.85,
+            ),
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.uiBody(
+                    fontSize: 11.8,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected
+                        ? const Color(0xFFFFFAF3)
+                        : palette.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5.5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? Colors.white.withValues(alpha: 0.24)
+                        : palette.roseWash,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: AppTypography.phonetic(
+                      fontSize: 10.2,
+                      fontWeight: FontWeight.w700,
+                      color: selected
+                          ? const Color(0xFFFFFAF3)
+                          : palette.deepGold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

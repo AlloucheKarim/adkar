@@ -26,6 +26,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
   final List<String> _imagePaths = [];
   late final AnimationController _entryController;
   bool _isSaving = false;
+  bool _isWritingMode = false;
 
   static const int maxPhotos = 3;
 
@@ -61,10 +62,40 @@ class _GratitudeScreenState extends State<GratitudeScreen>
       _imagePaths.addAll(todaysEntry.imagePaths);
     }
     _controller.addListener(_onTextChanged);
+    _focusNode.addListener(_onFocusChanged);
     _entryController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 700),
     )..forward();
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    if (_focusNode.hasFocus && !_isWritingMode) {
+      setState(() => _isWritingMode = true);
+    }
+  }
+
+  Future<void> _saveAndExitWritingMode() async {
+    if (_isSaving) return;
+    final trimmed = _controller.text.trim();
+    final hasContent = trimmed.isNotEmpty || _imagePaths.isNotEmpty;
+    _focusNode.unfocus();
+    setState(() => _isWritingMode = false);
+    if (hasContent) {
+      setState(() => _isSaving = true);
+      try {
+        await GratitudeService().addEntry(
+          trimmed,
+          imagePaths: List<String>.from(_imagePaths),
+        );
+        if (mounted) {
+          _showMessage('تَمَّ حِفْظُ خَاطِرَتِكِ بِنَجَاحٍ');
+        }
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
+      }
+    }
   }
 
   void _onTextChanged() {
@@ -73,6 +104,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
     _focusNode.dispose();
@@ -339,7 +371,14 @@ class _GratitudeScreenState extends State<GratitudeScreen>
         final entriesCount = GratitudeService().entries.length;
         final hasSavedToday = GratitudeService().getTodaysEntry() != null;
 
-        return ScaffoldWithBackground(
+        return PopScope(
+          canPop: !_isWritingMode,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _isWritingMode) {
+              _saveAndExitWritingMode();
+            }
+          },
+          child: ScaffoldWithBackground(
           appBar: AppBar(
             title: Text(
               'رُكْنُ الِامْتِنَانِ',
@@ -350,21 +389,28 @@ class _GratitudeScreenState extends State<GratitudeScreen>
             backgroundColor: Colors.transparent,
             elevation: 0,
             centerTitle: true,
-            leading: BackButton(color: primaryColor),
+            leading: _isWritingMode
+                ? IconButton(
+                    icon: Icon(Icons.arrow_back_rounded, color: primaryColor),
+                    tooltip: 'حفظ والعودة',
+                    onPressed: _saveAndExitWritingMode,
+                  )
+                : BackButton(color: primaryColor),
             actions: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: _CircularHistoryButton(
-                    count: entriesCount,
-                    isNightMode: isNightMode,
-                    onTap: () => Navigator.push(
-                      context,
-                      BookPageRoute(page: const GratitudeHistoryScreen()),
+              if (!_isWritingMode)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                    child: _CircularHistoryButton(
+                      count: entriesCount,
+                      isNightMode: isNightMode,
+                      onTap: () => Navigator.push(
+                        context,
+                        BookPageRoute(page: const GratitudeHistoryScreen()),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
           body: SafeArea(
@@ -372,9 +418,15 @@ class _GratitudeScreenState extends State<GratitudeScreen>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    _isWritingMode ? 4 : 2,
+                    18,
+                    _isWritingMode ? 10 : 16,
+                  ),
                   child: Column(
                     children: [
+                      if (!_isWritingMode) ...[
                       // الفاصل الذهبي والآية الكريمة
                       _staggered(
                         0,
@@ -387,46 +439,94 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                               fit: BoxFit.contain,
                             ),
                             const SizedBox(height: 8),
-                            Container(
-                              width: double.infinity,
+                            Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isNightMode
-                                    ? const Color(0xFF2B1A19)
-                                        .withValues(alpha: 0.48)
-                                    : const Color(0xFFFFFCF7)
-                                        .withValues(alpha: 0.72),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: goldOuter.withValues(alpha: 0.55),
-                                  width: 0.9,
-                                ),
+                                horizontal: 4,
+                                vertical: 6,
                               ),
                               child: Column(
                                 children: [
-                                  Text(
-                                    '﴿ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ﴾',
-                                    textAlign: TextAlign.center,
-                                    textDirection: TextDirection.rtl,
-                                    style: AppTypography.scheherazade(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w600,
-                                      color: primaryColor,
-                                    ).copyWith(height: 1.45),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      textDirection: TextDirection.rtl,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        CustomPaint(
+                                          size: const Size(44, 19),
+                                          painter: _GratitudeSprigPainter(
+                                            leafColor: isNightMode
+                                                ? const Color(0xFF8FB198)
+                                                : const Color(0xFF7EA085),
+                                            roseColor: isNightMode
+                                                ? const Color(0xFFD490A6)
+                                                : const Color(0xFFD994AA),
+                                            goldColor: isNightMode
+                                                ? const Color(0xFFDAB47B)
+                                                : const Color(0xFFB98B52),
+                                            flip: true,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+                                          textAlign: TextAlign.center,
+                                          textDirection: TextDirection.rtl,
+                                          style: AppTypography.scheherazade(
+                                            fontSize: 23,
+                                            fontWeight: FontWeight.w600,
+                                            color: primaryColor,
+                                          ).copyWith(height: 1.4),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        CustomPaint(
+                                          size: const Size(44, 19),
+                                          painter: _GratitudeSprigPainter(
+                                            leafColor: isNightMode
+                                                ? const Color(0xFF8FB198)
+                                                : const Color(0xFF7EA085),
+                                            roseColor: isNightMode
+                                                ? const Color(0xFFD490A6)
+                                                : const Color(0xFFD994AA),
+                                            goldColor: isNightMode
+                                                ? const Color(0xFFDAB47B)
+                                                : const Color(0xFFB98B52),
+                                            flip: false,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    'سُورَةُ إِبْرَاهِيمَ • ٧',
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     textDirection: TextDirection.rtl,
-                                    style: AppTypography.uiBody(
-                                      fontSize: 12,
-                                      color: secondaryColor.withValues(
-                                        alpha: isNightMode ? 0.80 : 0.85,
+                                    children: [
+                                      Container(
+                                        width: 34,
+                                        height: 0.75,
+                                        color: goldOuter.withValues(alpha: 0.55),
                                       ),
-                                    ).copyWith(height: 1.3),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'سُورَةُ إِبْرَاهِيمَ • ٧',
+                                        textDirection: TextDirection.rtl,
+                                        style: AppTypography.uiBody(
+                                          fontSize: 11.5,
+                                          color: secondaryColor.withValues(
+                                            alpha: isNightMode ? 0.85 : 0.90,
+                                          ),
+                                        ).copyWith(height: 1.25),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 34,
+                                        height: 0.75,
+                                        color: goldOuter.withValues(alpha: 0.55),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -435,6 +535,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
+                      ],
 
                       // بطاقة دفتر الامتنان (الورقة الفاخرة ذات الإطار الذهبي والزهور الرقيقة)
                       Expanded(
@@ -447,6 +548,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (!_isWritingMode) ...[
                                 // شريط التاريخ وحالة خاطرة اليوم
                                 Row(
                                   textDirection: TextDirection.rtl,
@@ -557,6 +659,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                   color: goldOuter.withValues(alpha: 0.32),
                                 ),
                                 const SizedBox(height: 6),
+                                ],
 
                                 // منطقة الكتابة الطبيعية (RTL)
                                 Expanded(
@@ -600,7 +703,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                 ),
 
                                 // معاينة الصور بأسلوب بولارويد دافئ
-                                if (_imagePaths.isNotEmpty) ...[
+                                if (!_isWritingMode && _imagePaths.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   SizedBox(
                                     height: 98,
@@ -619,6 +722,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                   ),
                                 ],
 
+                                if (!_isWritingMode) ...[
                                 // شريط سفلي هادئ داخل الورقة (عدد الكلمات والصور)
                                 Container(
                                   height: 0.7,
@@ -657,6 +761,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                                     ),
                                   ],
                                 ),
+                                ],
                               ],
                             ),
                           ),
@@ -817,6 +922,7 @@ class _GratitudeScreenState extends State<GratitudeScreen>
                 ),
               ),
             ),
+          ),
           ),
         );
       },
@@ -1242,4 +1348,87 @@ class _SheetOptionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GratitudeSprigPainter extends CustomPainter {
+  final Color leafColor;
+  final Color roseColor;
+  final Color goldColor;
+  final bool flip;
+
+  const _GratitudeSprigPainter({
+    required this.leafColor,
+    required this.roseColor,
+    required this.goldColor,
+    required this.flip,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (flip) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+
+    final stemPath = Path()
+      ..moveTo(w * 0.10, cy)
+      ..quadraticBezierTo(w * 0.50, cy - h * 0.16, w * 0.90, cy + h * 0.04);
+    canvas.drawPath(
+      stemPath,
+      Paint()
+        ..color = goldColor.withValues(alpha: 0.72)
+        ..strokeWidth = 0.85
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round,
+    );
+
+    void drawLeaf(double cx, double dy, double rx, double ry, double deg) {
+      canvas.save();
+      canvas.translate(cx, cy + dy);
+      canvas.rotate(deg * math.pi / 180);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+        Paint()..color = leafColor.withValues(alpha: 0.58),
+      );
+      canvas.restore();
+    }
+
+    drawLeaf(w * 0.40, -h * 0.24, w * 0.09, h * 0.115, -30);
+    drawLeaf(w * 0.42, h * 0.18, w * 0.088, h * 0.11, 24);
+    drawLeaf(w * 0.65, -h * 0.19, w * 0.072, h * 0.095, -24);
+    drawLeaf(w * 0.67, h * 0.19, w * 0.07, h * 0.09, 24);
+
+    final flowerCenter = Offset(w * 0.16, cy);
+    final petalPaint = Paint()..color = roseColor.withValues(alpha: 0.74);
+    for (int i = 0; i < 5; i++) {
+      final angle = (i * 2 * math.pi) / 5 - math.pi / 2;
+      final px = flowerCenter.dx + h * 0.145 * math.cos(angle);
+      final py = flowerCenter.dy + h * 0.145 * math.sin(angle);
+      canvas.drawCircle(Offset(px, py), h * 0.105, petalPaint);
+    }
+    canvas.drawCircle(
+      flowerCenter,
+      h * 0.085,
+      Paint()..color = goldColor.withValues(alpha: 0.92),
+    );
+    canvas.drawCircle(
+      Offset(w * 0.89, cy + h * 0.04),
+      h * 0.07,
+      Paint()..color = goldColor.withValues(alpha: 0.82),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _GratitudeSprigPainter oldDelegate) =>
+      oldDelegate.leafColor != leafColor ||
+      oldDelegate.roseColor != roseColor ||
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.flip != flip;
 }

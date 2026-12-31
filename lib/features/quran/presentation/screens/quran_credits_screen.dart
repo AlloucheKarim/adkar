@@ -20,8 +20,8 @@ class _CreditSource {
   });
 }
 
-/// Écran `المصادر والشكر` : attribution transparente des sources réellement utilisées
-/// par Adhkar Elmuslima, suivie d'un répertoire de références coraniques utiles.
+/// Écran `المصادر والمراجع` : attribution transparente uniquement des sources
+/// réellement utilisées par Adhkar Elmuslima.
 class QuranCreditsScreen extends StatelessWidget {
   const QuranCreditsScreen({super.key});
 
@@ -41,16 +41,37 @@ class QuranCreditsScreen extends StatelessWidget {
       icon: Icons.font_download_outlined,
     ),
     _CreditSource(
+      name: 'كل آية (EveryAyah)',
+      role: 'التلاوات الصوتية الرسمية المقسمة آية بآية لعدد من القراء.',
+      url: 'https://everyayah.com/',
+      icon: Icons.graphic_eq_rounded,
+    ),
+    _CreditSource(
       name: 'المكتبة الصوتية للقرآن الكريم (MP3Quran)',
-      role: 'واجهة إذاعات القرآن الكريم المباشرة.',
+      role:
+          'إذاعات القرآن الكريم المباشرة وتلاوة الشيخ محمود خليل الحصري (برواية ورش مع توقيت الآيات).',
       url: 'https://mp3quran.net',
       icon: Icons.radio_rounded,
     ),
     _CreditSource(
-      name: 'QuranicAudio',
-      role: 'استضافة التلاوات الصوتية الرسمية لكبار القراء.',
-      url: 'https://quranicaudio.com/',
-      icon: Icons.headphones_outlined,
+      name: 'مصحف ورش عن نافع (open-quran-view / KFGQPC Warsh 3.0)',
+      role:
+          'بيانات الـ 604 صفحات (6214 آية) وقواعد التجويد الملوّنة برواية ورش من طريق الأزرق (QUD phonemizer).',
+      url: 'https://github.com/adelpro/open-quran-view',
+      icon: Icons.auto_stories_rounded,
+    ),
+    _CreditSource(
+      name: 'خط Noto Naskh Arabic (Google Fonts / OFL)',
+      role: 'الخط العربي المعتمد لعرض صفحات مصحف ورش بوضوح عالٍ.',
+      url: 'https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic',
+      icon: Icons.text_fields_rounded,
+    ),
+    _CreditSource(
+      name: 'QuranHub API',
+      role:
+          'تلاوات ورش عن نافع آية بآية المتوافقة مع ترقيم 6214 آية لعدد من القراء (العيون الكوشي، بلعالية، الدغوش، الحصري، عبد الباسط، الجزائري).',
+      url: 'https://api.quranhub.com',
+      icon: Icons.headphones_rounded,
     ),
     _CreditSource(
       name: 'QuranEnc (المختصر في التفسير — الفرنسية)',
@@ -59,92 +80,18 @@ class QuranCreditsScreen extends StatelessWidget {
       url: 'https://quranenc.com',
       icon: Icons.translate_rounded,
     ),
-  ];
-
-  static const List<_CreditSource> _referenceLibrary = [
     _CreditSource(
-      name: 'مجموعة الخطوط الحاسوبية (مجمع الملك فهد)',
-      role: 'المرجع الرسمي لخطوط الرسم العثماني والضبط.',
-      url: 'https://qurancomplex.gov.sa/fonts?tab=readings',
-      icon: Icons.font_download_outlined,
+      name: 'Al Quran Cloud',
+      role: 'مصدر الترجمة الروسية للآيات الكريمة (ترجمة إلمير كولييف).',
+      url: 'https://alquran.cloud',
+      icon: Icons.language_rounded,
     ),
     _CreditSource(
-      name: 'تنزيل (Tanzil)',
-      role: 'مرجع مفتوح للتحقق المتقاطع من سلامة النص القرآني.',
-      url: 'https://tanzil.net/download/',
-    ),
-    _CreditSource(
-      name: 'المصحف الإلكتروني (جامعة الملك سعود)',
-      role: 'منصة علمية للتلاوة والتفسير والتدبر.',
-      url: 'https://quran.ksu.edu.sa',
-    ),
-    _CreditSource(
-      name: 'كل آية (EveryAyah)',
-      role: 'مكتبة للتلاوات الصوتية المقسمة آية بآية.',
-      url: 'https://everyayah.com/',
-      icon: Icons.graphic_eq_rounded,
-    ),
-    _CreditSource(
-      name: 'المكتبة القرآنية الشاملة (QUL) من ترتيل',
-      role: 'مرجع مفتوح لتخطيط المصحف والموارد القرآنية.',
-      url: 'https://qul.tarteel.ai/',
-    ),
-    _CreditSource(
-      name: 'أرشيف الإنترنت (Internet Archive)',
-      role: 'أرشيف عام للمواد والتسجيلات القرآنية.',
-      url: 'https://archive.org',
-      icon: Icons.archive_outlined,
-    ),
-    _CreditSource(
-      name: 'مشروع تلاوة (Tilawa)',
-      role: 'مبادرة تقنية لخدمة التلاوة القرآنية.',
-      url: 'https://tilawa.dev',
-      icon: Icons.headphones_outlined,
-    ),
-    _CreditSource(
-      name: 'Quran-Lab',
-      role: 'مختبر وأدوات رقمية لخدمة القرآن الكريم.',
-      url: 'https://quranlab.ai/',
-      icon: Icons.auto_awesome_outlined,
-    ),
-    _CreditSource(
-      name: 'مشروع تيسير القراءات',
-      role: 'مرجع تعليمي للقراءات القرآنية المتواترة.',
-      url: 'https://quraat.info/',
-    ),
-    _CreditSource(
-      name: 'الباحث القرآني',
-      role: 'بحث متقدم في التفاسير وعلوم القرآن.',
-      url: 'https://tafsir.app',
-      icon: Icons.search_rounded,
-    ),
-    _CreditSource(
-      name: 'مركز تفسير للدراسات القرآنية',
-      role: 'مؤسسة متخصصة في التفسير وعلوم القرآن.',
-      url: 'https://tafsir.net',
-    ),
-    _CreditSource(
-      name: 'موقع جمهرة العلوم',
-      role: 'موسوعة ومراجع علمية ومعرفية.',
-      url: 'https://jamharah.net/index.php',
-      icon: Icons.library_books_outlined,
-    ),
-    _CreditSource(
-      name: 'جمعية البرهان',
-      role: 'جمعية متخصصة لخدمة القرآن الكريم وتعليمه.',
-      url: 'https://alborhan.sa/',
-    ),
-    _CreditSource(
-      name: 'القرآن العظيم | وقف الراجحي',
-      role: 'مبادرة وقفية لإتاحة المصحف الرقمي.',
-      url: 'https://arabia-it.net/rajhi/QuranAr.html',
-    ),
-    _CreditSource(
-      name: 'مصحف المدينة النبوية',
-      role: 'التطبيق الرسمي لمجمع الملك فهد لطباعة المصحف الشريف.',
-      url:
-          'https://apps.apple.com/eg/app/%D9%85%D8%B5%D8%AD%D9%81-%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D9%86%D8%A9-%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%D8%A9/id1616321992?l=ar',
-      icon: Icons.phone_iphone_rounded,
+      name: 'AlAdhan API',
+      role:
+          'واجهة مواقيت الصلاة الأساسية (مع احتفاظ التطبيق بحساب محلي احتياطي دون إنترنت).',
+      url: 'https://aladhan.com',
+      icon: Icons.access_time_rounded,
     ),
   ];
 
@@ -246,22 +193,6 @@ class QuranCreditsScreen extends StatelessWidget {
                         source: s,
                         palette: palette,
                         highlighted: true,
-                        onCopy: () => _copyUrl(context, s, isNight),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    _SectionHeader(
-                      title: 'مراجع ومكتبات قرآنية موثوقة',
-                      icon: Icons.local_library_outlined,
-                      palette: palette,
-                    ),
-                    const SizedBox(height: 10),
-                    ..._referenceLibrary.map(
-                      (s) => _SourceCard(
-                        source: s,
-                        palette: palette,
-                        highlighted: false,
                         onCopy: () => _copyUrl(context, s, isNight),
                       ),
                     ),

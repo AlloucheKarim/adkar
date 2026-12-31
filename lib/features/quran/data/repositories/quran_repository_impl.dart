@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../core/network/connectivity_service.dart';
 import '../../domain/entities/quran_entities.dart';
 import '../../domain/repositories/quran_repository.dart';
@@ -285,19 +287,46 @@ class QuranRepositoryImpl implements QuranRepository {
   Future<QuranWirdSummary> getTodayWird({int defaultGoalPages = 2}) =>
       local.getTodayWird(defaultGoalPages: defaultGoalPages);
 
+  static const String _kWirdVisitedDate = 'quran_wird_visited_date';
+  static const String _kWirdVisitedPages = 'quran_wird_visited_pages';
+
+  String _todayKey() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
   @override
   Future<void> recordWirdPageRead({
     required int pageNumber,
     String? verseKey,
     int defaultGoalPages = 2,
     bool increment = true,
-  }) =>
-      local.recordWirdPageRead(
-        pageNumber: pageNumber,
-        verseKey: verseKey,
-        defaultGoalPages: defaultGoalPages,
-        increment: increment,
-      );
+  }) async {
+    var shouldIncrement = increment;
+    if (shouldIncrement) {
+      final prefs = await SharedPreferences.getInstance();
+      final today = _todayKey();
+      final savedDate = prefs.getString(_kWirdVisitedDate);
+      final visited = savedDate == today
+          ? (prefs.getStringList(_kWirdVisitedPages) ?? const <String>[])
+              .toSet()
+          : <String>{};
+      final pageKey = '$pageNumber';
+      if (visited.contains(pageKey)) {
+        shouldIncrement = false;
+      } else {
+        visited.add(pageKey);
+        await prefs.setString(_kWirdVisitedDate, today);
+        await prefs.setStringList(_kWirdVisitedPages, visited.toList());
+      }
+    }
+    await local.recordWirdPageRead(
+      pageNumber: pageNumber,
+      verseKey: verseKey,
+      defaultGoalPages: defaultGoalPages,
+      increment: shouldIncrement,
+    );
+  }
 
   @override
   Future<void> setWirdGoal(int goalPages) => local.setWirdGoal(goalPages);
@@ -315,8 +344,12 @@ class QuranRepositoryImpl implements QuranRepository {
       );
 
   @override
-  Future<void> resetTodayWird({int defaultGoalPages = 2}) =>
-      local.resetTodayWird(defaultGoalPages: defaultGoalPages);
+  Future<void> resetTodayWird({int defaultGoalPages = 2}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kWirdVisitedDate, _todayKey());
+    await prefs.setStringList(_kWirdVisitedPages, const <String>[]);
+    await local.resetTodayWird(defaultGoalPages: defaultGoalPages);
+  }
 
   @override
   Future<QuranReadingProgress?> getReadingProgress() =>

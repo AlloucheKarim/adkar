@@ -42,15 +42,17 @@ class QuranVintageHeader extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.thuluth(
-                      fontSize: fontSize,
-                      color: palette.textPrimary,
-                    ).copyWith(height: 1.25),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      style: AppTypography.thuluth(
+                        fontSize: fontSize,
+                        color: palette.textPrimary,
+                      ).copyWith(height: 1.4),
+                    ),
                   ),
                 ),
               ),

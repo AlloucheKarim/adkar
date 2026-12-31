@@ -1,22 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/design_system.dart';
 import '../../../../core/theme_service.dart';
 import '../../../../shared/scaffold_with_background.dart';
+import '../../data/services/warsh_page_service.dart';
+import '../providers/quran_providers.dart';
 import '../widgets/quran_theme_palette.dart';
 import '../widgets/quran_vintage_chrome.dart';
 import '../widgets/tajweed_text_parser.dart';
 
-/// شاشة `منهج المصحف` : دليل ألوان أحكام التجويد الرسمية.
-class TajweedLegendScreen extends StatelessWidget {
+/// شاشة `منهج المصحف` : دليل ألوان أحكام التجويد الرسمية (حفص أو ورش حسب المصحف المفعّل).
+class TajweedLegendScreen extends ConsumerWidget {
   const TajweedLegendScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isWarsh = ref.watch(
+      quranReadingSettingsProvider.select((s) => s.isWarsh),
+    );
+
     return ListenableBuilder(
       listenable: ThemeService(),
       builder: (context, _) {
         final palette = QuranThemePalette(ThemeService().isNightMode);
+        final itemCount = isWarsh
+            ? WarshPageService.ahkamClasses.length + 1
+            : TajweedTextParser.legendRules.length + 1;
 
         return ScaffoldWithBackground(
           body: SafeArea(
@@ -24,13 +34,15 @@ class TajweedLegendScreen extends StatelessWidget {
               children: [
                 QuranVintageHeader(
                   palette: palette,
-                  title: 'دَلِيلُ أَلْوَانِ التَّجْوِيدِ',
-                  fontSize: 25,
+                  title: isWarsh
+                      ? 'دَلِيلُ أَلْوَانِ التَّجْوِيدِ • وَرْشٌ'
+                      : 'دَلِيلُ أَلْوَانِ التَّجْوِيدِ',
+                  fontSize: isWarsh ? 22 : 25,
                 ),
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                    itemCount: TajweedTextParser.legendRules.length + 1,
+                    itemCount: itemCount,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       if (index == 0) {
@@ -50,7 +62,9 @@ class TajweedLegendScreen extends StatelessWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'تُلوَّن حروف التجويد مباشرةً من بيانات القرآن الرسمية دون أي تغيير في الرسم العثماني أو الحركات.',
+                                  isWarsh
+                                      ? 'تُلوَّن حروف التجويد برواية ورش عن نافع من طريق الأزرق مباشرةً من بيانات أحكام التجويد (QUD / open-quran-view) دون أي تغيير في نص المصحف أو الحركات.'
+                                      : 'تُلوَّن حروف التجويد مباشرةً من بيانات القرآن الرسمية دون أي تغيير في الرسم العثماني أو الحركات.',
                                   textDirection: TextDirection.rtl,
                                   style: AppTypography.uiBody(
                                     fontSize: 13.5,
@@ -63,11 +77,26 @@ class TajweedLegendScreen extends StatelessWidget {
                         );
                       }
 
-                      final rule = TajweedTextParser.legendRules[index - 1];
-                      final displayColor = TajweedTextParser.colorForRule(
-                        rule.cssClass,
-                        isNightMode: palette.isNightMode,
-                      );
+                      final String nameAr;
+                      final String descriptionAr;
+                      final Color displayColor;
+
+                      if (isWarsh) {
+                        final rule = WarshPageService.ahkamClasses[index - 1];
+                        nameAr = rule.labelAr;
+                        descriptionAr = rule.descriptionAr;
+                        displayColor = palette.isNightMode
+                            ? rule.darkColor
+                            : rule.color;
+                      } else {
+                        final rule = TajweedTextParser.legendRules[index - 1];
+                        nameAr = rule.nameAr;
+                        descriptionAr = rule.descriptionAr;
+                        displayColor = TajweedTextParser.colorForRule(
+                          rule.cssClass,
+                          isNightMode: palette.isNightMode,
+                        );
+                      }
 
                       return QuranDoubleGoldCard(
                         palette: palette,
@@ -104,7 +133,7 @@ class TajweedLegendScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    rule.nameAr,
+                                    nameAr,
                                     style: AppTypography.uiBody(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
@@ -113,7 +142,7 @@ class TajweedLegendScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    rule.descriptionAr,
+                                    descriptionAr,
                                     style: AppTypography.uiBody(
                                       fontSize: 13,
                                       color: palette.textSecondary,

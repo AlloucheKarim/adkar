@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system.dart';
 import '../../../../core/storage/quran_preferences_store.dart';
 import '../../domain/entities/quran_entities.dart';
+import '../../data/services/warsh_page_service.dart';
 import 'quran_theme_palette.dart';
 import 'tajweed_text_parser.dart';
 
@@ -58,10 +59,17 @@ class QuranVerseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = AppTypography.scheherazade(
-      fontSize: settings.arabicFontSize,
-      color: palette.textPrimary,
-    ).copyWith(height: 1.9);
+    final baseStyle = (settings.isWarsh
+            ? TextStyle(
+                fontFamily: WarshPageService.fontFamily,
+                fontSize: settings.arabicFontSize,
+                color: palette.textPrimary,
+              )
+            : AppTypography.scheherazade(
+                fontSize: settings.arabicFontSize,
+                color: palette.textPrimary,
+              ))
+        .copyWith(height: 1.9);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),

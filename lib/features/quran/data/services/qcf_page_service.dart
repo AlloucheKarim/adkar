@@ -58,12 +58,16 @@ class QcfPageLayout {
   final List<QcfMushafLine> lines;
   final String fontFamily;
   final bool isTajweedFont;
+  final bool usesQcfFont;
+  final bool isDark;
 
   const QcfPageLayout({
     required this.pageNumber,
     required this.lines,
     required this.fontFamily,
     required this.isTajweedFont,
+    this.usesQcfFont = true,
+    this.isDark = false,
   });
 }
 
@@ -71,15 +75,17 @@ class QcfPageLayout {
 ///
 /// - تجلب الإحداثيات (`code_v2`, `line_number`, `page_number`) من proxy Quran Foundation v4.
 /// - تحمّل ملف الخط الرسمي من CDN Quran Foundation (`verses.quran.foundation`):
-///   - `v4/colrv1/ttf/p{N}.ttf` للتجويد الملوّن الأصلي (إن كان مفعلاً).
+///   - `v4/colrv1/ttf/p{N}.ttf` للتجويد الملوّن الأصلي (مصحف المدينة الكلاسيكي COLRv0/CPAL).
 ///   - `v2/ttf/p{N}.ttf` للخط العثماني القياسي (يتقبّل أي لون ليلاً أو نهاراً).
+/// - في الوضع الليلي، يُبدَّل مؤشر لوحة `CPAL` (0 ↔ 1) في نسخة مؤقتة من بايتات الخط
+///   دون المساس بالملف المحفوظ على القرص.
 /// - تحفظ الخطوط دائماً على القرص في Android و iOS وتخزّن التخطيط في SharedPreferences
 ///   لعمل أسرع بدون إنترنت عند إعادة فتح الصفحة.
 class QcfPageService {
   QcfPageService._();
   static final QcfPageService instance = QcfPageService._();
 
-  static const String _kLayoutPrefPrefix = 'qcf_layout_m2_v1_p';
+  static const String _kLayoutPrefPrefix = 'qcf_layout_v4_p';
   static const String _cdnBase =
       'https://verses.quran.foundation/fonts/quran/hafs';
 
@@ -96,18 +102,36 @@ class QcfPageService {
   final Map<String, Future<bool>> _inFlightFonts = {};
   final Map<int, Future<List<QcfMushafLine>?>> _inFlightLayouts = {};
 
+  String _fontVariant(bool useTajweedFont) =>
+      useTajweedFont ? 'v4_tajweed' : 'v2';
+
+  String _fontFamilyFor({
+    required int pageNumber,
+    required bool useTajweedFont,
+    required bool isDark,
+  }) {
+    if (useTajweedFont) {
+      return 'qcf_v4_tajweed_${isDark ? 'dark' : 'light'}_p$pageNumber';
+    }
+    return 'qcf_v2_p$pageNumber';
+  }
+
   /// قراءة فورية متزامنة للصفحة إن كان تخطيطها وخطّها محمّلين بالفعل في الذاكرة
   /// لمنع أي وميض أو تغيير مرئي للخط عند فتح أو تقليب الصفحات.
   QcfPageLayout? getCachedPageSync({
     required int pageNumber,
     required bool useTajweedFont,
+    bool isDark = false,
   }) {
     if (pageNumber < 1 || pageNumber > 604) return null;
     final lines = _layoutMemCache[pageNumber];
     if (lines == null || lines.isEmpty) return null;
-    final variant = useTajweedFont ? 'm2_tajweed' : 'v1';
-    final fontFamily = 'qcf_${variant}_p$pageNumber';
-    if (!useTajweedFont && !_loadedFontFamilies.contains(fontFamily)) {
+    final fontFamily = _fontFamilyFor(
+      pageNumber: pageNumber,
+      useTajweedFont: useTajweedFont,
+      isDark: isDark,
+    );
+    if (!_loadedFontFamilies.contains(fontFamily)) {
       return null;
     }
     return QcfPageLayout(
@@ -115,46 +139,57 @@ class QcfPageService {
       lines: lines,
       fontFamily: fontFamily,
       isTajweedFont: useTajweedFont,
+      usesQcfFont: true,
+      isDark: useTajweedFont && isDark,
     );
   }
 
-  /// يجلب الصفحة الكاملة مع تحميل خطها في `FontLoader` إن أمكن.
-  /// في وضع التجويد على `mushaf=2` نستخدم وسوم `text_uthmani_tajweed` الرسمية
-  /// مباشرةً على نفس شبكة 15 سطراً الدقيقة (دون الحاجة لتحميل خطوط `v4`).
+  /// يجلب الصفحة الكاملة مع تحميل خط QCF الرسمي (`v4` للتجويد أو `v2` للقياسي) في `FontLoader`.
+  /// إذا تعذّر تحميل خط `v4` (مثلاً دون إنترنت قبل التخزين)، يعود بهدوء إلى خط `UthmanicHafs`
+  /// مع وسوم `text_uthmani_tajweed` حتى تبقى الصفحة قابلة للقراءة دائماً.
   Future<QcfPageLayout?> loadPage({
     required QuranApiClient apiClient,
     required int pageNumber,
     required bool useTajweedFont,
+    bool isDark = false,
   }) async {
     if (pageNumber < 1 || pageNumber > 604) return null;
 
-    final variant = useTajweedFont ? 'm2_tajweed' : 'v1';
-    final fontFamily = 'qcf_${variant}_p$pageNumber';
-
-    if (useTajweedFont) {
-      final lines = await _getLayout(apiClient, pageNumber);
-      if (lines == null || lines.isEmpty) return null;
-      return QcfPageLayout(
-        pageNumber: pageNumber,
-        lines: lines,
-        fontFamily: fontFamily,
-        isTajweedFont: true,
-      );
-    }
+    final variant = _fontVariant(useTajweedFont);
+    final fontFamily = _fontFamilyFor(
+      pageNumber: pageNumber,
+      useTajweedFont: useTajweedFont,
+      isDark: isDark,
+    );
 
     final results = await Future.wait<Object?>([
       _getLayout(apiClient, pageNumber),
       _ensureFontLoaded(
-        variant: 'v1',
+        variant: variant,
         pageNumber: pageNumber,
         fontFamily: fontFamily,
+        isDark: useTajweedFont && isDark,
       ),
     ]);
 
     final lines = results[0] as List<QcfMushafLine>?;
     final fontOk = results[1] as bool? ?? false;
 
-    if (lines == null || lines.isEmpty || !fontOk) {
+    if (lines == null || lines.isEmpty) {
+      return null;
+    }
+
+    if (!fontOk) {
+      if (useTajweedFont) {
+        return QcfPageLayout(
+          pageNumber: pageNumber,
+          lines: lines,
+          fontFamily: fontFamily,
+          isTajweedFont: true,
+          usesQcfFont: false,
+          isDark: isDark,
+        );
+      }
       return null;
     }
 
@@ -162,7 +197,9 @@ class QcfPageService {
       pageNumber: pageNumber,
       lines: lines,
       fontFamily: fontFamily,
-      isTajweedFont: false,
+      isTajweedFont: useTajweedFont,
+      usesQcfFont: true,
+      isDark: useTajweedFont && isDark,
     );
   }
 
@@ -171,6 +208,7 @@ class QcfPageService {
     required QuranApiClient apiClient,
     required int currentPage,
     required bool useTajweedFont,
+    bool isDark = false,
   }) {
     for (final neighbor in [currentPage - 1, currentPage + 1]) {
       if (neighbor >= 1 && neighbor <= 604) {
@@ -178,6 +216,7 @@ class QcfPageService {
           apiClient: apiClient,
           pageNumber: neighbor,
           useTajweedFont: useTajweedFont,
+          isDark: isDark,
         ).ignore();
       }
     }
@@ -189,6 +228,7 @@ class QcfPageService {
     required int startPage,
     required int endPage,
     required bool useTajweedFont,
+    bool isDark = false,
     required void Function(int done, int total, int succeeded) onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -206,9 +246,10 @@ class QcfPageService {
         apiClient: apiClient,
         pageNumber: page,
         useTajweedFont: useTajweedFont,
+        isDark: isDark,
       );
       done++;
-      if (layout != null) succeeded++;
+      if (layout != null && layout.usesQcfFont) succeeded++;
       onProgress(done, total, succeeded);
     }
 
@@ -275,10 +316,9 @@ class QcfPageService {
       final json = await apiClient.getJson(
         '/verses/by_page/$pageNumber',
         queryParameters: {
-          'mushaf': 2,
           'words': 'true',
           'word_fields':
-              'code_v1,text_uthmani_tajweed,line_number,page_number,char_type_name,position',
+              'code_v2,code_v1,text_uthmani_tajweed,line_number,page_number,char_type_name,position',
           'per_page': 50,
         },
       );
@@ -293,11 +333,11 @@ class QcfPageService {
         if (rawWords is! List) continue;
         for (final rawWord in rawWords) {
           if (rawWord is! Map) continue;
-          final codeV1 = rawWord['code_v1']?.toString() ??
-              rawWord['code_v2']?.toString() ??
+          final codeV2 = rawWord['code_v2']?.toString() ??
+              rawWord['code_v1']?.toString() ??
               '';
           final tajweedText = rawWord['text_uthmani_tajweed']?.toString();
-          if (codeV1.isEmpty && (tajweedText == null || tajweedText.isEmpty)) {
+          if (codeV2.isEmpty && (tajweedText == null || tajweedText.isEmpty)) {
             continue;
           }
           final lineNumber = (rawWord['line_number'] as num?)?.toInt() ?? 1;
@@ -308,7 +348,7 @@ class QcfPageService {
               verseKey: verseKey,
               position: position,
               lineNumber: lineNumber,
-              codeV2: codeV1,
+              codeV2: codeV2,
               tajweedText: tajweedText,
               isEnd: charType == 'end',
             ),
@@ -365,6 +405,7 @@ class QcfPageService {
     required String variant,
     required int pageNumber,
     required String fontFamily,
+    required bool isDark,
   }) {
     if (_loadedFontFamilies.contains(fontFamily)) {
       return Future.value(true);
@@ -376,6 +417,7 @@ class QcfPageService {
       variant: variant,
       pageNumber: pageNumber,
       fontFamily: fontFamily,
+      isDark: isDark,
     );
     _inFlightFonts[fontFamily] = future;
     future.whenComplete(() => _inFlightFonts.remove(fontFamily));
@@ -386,6 +428,7 @@ class QcfPageService {
     required String variant,
     required int pageNumber,
     required String fontFamily,
+    required bool isDark,
   }) async {
     try {
       Uint8List? bytes = await readCachedQcfFont(variant, pageNumber);
@@ -402,8 +445,10 @@ class QcfPageService {
         writeCachedQcfFont(variant, pageNumber, bytes).ignore();
       }
 
+      final fontBytes =
+          (variant == 'v4_tajweed' && isDark) ? _patchCpalForDarkMode(bytes) : bytes;
       final loader = FontLoader(fontFamily);
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      loader.addFont(Future.value(ByteData.sublistView(fontBytes)));
       await loader.load();
       _loadedFontFamilies.add(fontFamily);
       return true;
@@ -411,5 +456,52 @@ class QcfPageService {
       debugPrint('QCF font load failed ($fontFamily): $e');
       return false;
     }
+  }
+
+  /// يُبدّل لوحة الألوان الافتراضية `CPAL[0]` (النهارية) مع `CPAL[1]` (الليلية)
+  /// داخل نسخة في الذاكرة من خط QCF v4 (COLRv0/CPAL v0) ليبقى الحبر الأساسي أبيض
+  /// ناصعاً وألوان التجويد مشرقة في الوضع الليلي على جميع المنصات.
+  Uint8List _patchCpalForDarkMode(Uint8List original) {
+    if (original.length < 12) return original;
+    final copy = Uint8List.fromList(original);
+    final data = ByteData.sublistView(copy);
+    final numTables = data.getUint16(4, Endian.big);
+    int? cpalOffset;
+    int? cpalLength;
+
+    for (var i = 0; i < numTables; i++) {
+      final entryOffset = 12 + i * 16;
+      if (entryOffset + 16 > copy.length) break;
+      final isCpal = copy[entryOffset] == 0x43 && // C
+          copy[entryOffset + 1] == 0x50 && // P
+          copy[entryOffset + 2] == 0x41 && // A
+          copy[entryOffset + 3] == 0x4C; // L
+      if (isCpal) {
+        cpalOffset = data.getUint32(entryOffset + 8, Endian.big);
+        cpalLength = data.getUint32(entryOffset + 12, Endian.big);
+        break;
+      }
+    }
+
+    if (cpalOffset == null ||
+        cpalLength == null ||
+        cpalOffset + 16 > copy.length ||
+        cpalLength < 16) {
+      return original;
+    }
+
+    final version = data.getUint16(cpalOffset, Endian.big);
+    final numPalettes = data.getUint16(cpalOffset + 4, Endian.big);
+    if (version != 0 || numPalettes < 2) {
+      return original;
+    }
+
+    final idx0Offset = cpalOffset + 12;
+    final idx1Offset = cpalOffset + 14;
+    final idx0 = data.getUint16(idx0Offset, Endian.big);
+    final idx1 = data.getUint16(idx1Offset, Endian.big);
+    data.setUint16(idx0Offset, idx1, Endian.big);
+    data.setUint16(idx1Offset, idx0, Endian.big);
+    return copy;
   }
 }

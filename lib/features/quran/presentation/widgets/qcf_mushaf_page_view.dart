@@ -7,6 +7,8 @@ import '../../../../core/design_system.dart';
 import '../../../hifz/data/quran_hafs_metadata.dart';
 import '../../data/services/qcf_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
+import 'mushaf_surah_banner.dart';
+import 'mushaf_verse_rosette.dart';
 import 'quran_theme_palette.dart';
 import 'tajweed_text_parser.dart';
 
@@ -317,11 +319,13 @@ class QcfMushafPageView extends StatelessWidget {
         // شبكة صارمة من 15 سطراً متساوية الارتفاع كما في المصحف الورقي تماماً.
         const totalSlots = 15;
         final slotHeight = maxHeight / totalSlots;
-        final initialFontSize = (slotHeight / (layout.isTajweedFont ? 1.28 : 1.42))
-            .clamp(14.5, 30.0);
+        final isFallbackUthmanic = !layout.usesQcfFont;
+        final initialFontSize =
+            (slotHeight / (isFallbackUthmanic ? 1.28 : 1.35))
+                .clamp(14.5, 31.0);
         final initialMinGap =
-            (initialFontSize * (layout.isTajweedFont ? 0.065 : 0.10))
-                .clamp(1.2, 3.2);
+            (initialFontSize * (isFallbackUthmanic ? 0.065 : 0.055))
+                .clamp(1.0, 2.8);
 
         // نحسب حجم خطٍّ موحّد لكامل الصفحة مع أولوية امتلاء العرض ومنع أي تجاوز.
         final uniformFontSize = _fitUniformFontSize(
@@ -331,10 +335,10 @@ class QcfMushafPageView extends StatelessWidget {
           maxWidth: maxWidth,
         );
         final minWordGap =
-            (uniformFontSize * (layout.isTajweedFont ? 0.06 : 0.095))
-                .clamp(1.2, 3.0);
-        final centeredWordGap = (uniformFontSize * 0.10).clamp(1.8, 3.8);
-        final bannerHeight = (slotHeight * 0.88).clamp(24.0, 38.0);
+            (uniformFontSize * (isFallbackUthmanic ? 0.06 : 0.055))
+                .clamp(1.0, 2.6);
+        final centeredWordGap = (uniformFontSize * 0.09).clamp(1.6, 3.4);
+        final bannerHeight = (slotHeight * 0.95).clamp(28.0, 44.0);
 
         final slots = <Widget>[];
         for (var slot = 1; slot <= totalSlots; slot++) {
@@ -371,14 +375,14 @@ class QcfMushafPageView extends StatelessWidget {
                   alignment: Alignment.center,
                   child: surahName.isEmpty
                       ? const SizedBox.shrink()
-                      : _InlineMushafSurahBanner(
-                          chapterId: bannerCh,
+                      : MushafSurahBanner(
+                          surahNumber: bannerCh,
                           versesCount: meta.versesCount,
-                          surahName: surahName,
                           height: bannerHeight,
                           palette: palette,
                           textColor: textColor,
                           isDarkPage: isDarkPage,
+                          compact: bannerHeight < 48,
                         ),
                 ),
               ),
@@ -477,7 +481,7 @@ class QcfMushafPageView extends StatelessWidget {
   }
 
   TextStyle _glyphStyle(double fontSize, {Color? color}) {
-    if (layout.isTajweedFont) {
+    if (!layout.usesQcfFont) {
       return AppTypography.uthmanicHafs(
         fontSize: fontSize,
         color: color ?? textColor,
@@ -486,8 +490,8 @@ class QcfMushafPageView extends StatelessWidget {
     return TextStyle(
       fontFamily: layout.fontFamily,
       fontSize: fontSize,
-      color: color,
-      height: 1.32,
+      color: color ?? textColor,
+      height: 1.24,
     );
   }
 
@@ -500,22 +504,22 @@ class QcfMushafPageView extends StatelessWidget {
     final painter = TextPainter(textDirection: TextDirection.rtl);
     for (var i = 0; i < line.words.length; i++) {
       final w = line.words[i];
-      if (layout.isTajweedFont) {
-        if (w.isEnd) {
-          final vNum = int.tryParse(w.verseKey.split(':').last) ?? 0;
-          painter.text = TextSpan(
-            text: _toArabicDigits(vNum),
-            style: _glyphStyle(fontSize * 0.96),
-          );
-        } else {
-          final plain = TajweedTextParser.stripTajweedTags(
-            w.tajweedText ?? '',
-          );
-          painter.text = TextSpan(
-            text: plain,
-            style: _glyphStyle(fontSize),
-          );
-        }
+      if (w.isEnd) {
+        final rosetteSize = isOpeningPage
+            ? (fontSize * 0.84).clamp(20.0, 32.0)
+            : (fontSize * 0.80).clamp(17.0, 26.0);
+        total += rosetteSize + 0.8;
+        if (i < line.words.length - 1) total += gap;
+        continue;
+      }
+      if (!layout.usesQcfFont) {
+        final plain = TajweedTextParser.stripTajweedTags(
+          w.tajweedText ?? '',
+        );
+        painter.text = TextSpan(
+          text: plain,
+          style: _glyphStyle(fontSize),
+        );
       } else {
         painter.text = TextSpan(
           text: w.codeV2,
@@ -569,30 +573,29 @@ class QcfMushafPageView extends StatelessWidget {
           : textColor;
 
       Widget glyph;
-      if (layout.isTajweedFont) {
-        if (word.isEnd) {
-          final vNum = int.tryParse(word.verseKey.split(':').last) ?? 0;
-          glyph = Text(
-            _toArabicDigits(vNum),
-            maxLines: 1,
-            softWrap: false,
-            textDirection: TextDirection.rtl,
-            style: _glyphStyle(fontSize * 0.96, color: wordColor),
-          );
-        } else {
-          final rawTajweed = word.tajweedText ?? '';
-          final spans = TajweedTextParser.buildSpans(
-            rawTajweed,
-            baseStyle: _glyphStyle(fontSize, color: textColor),
-            isNightMode: isDarkPage,
-          );
-          glyph = Text.rich(
-            TextSpan(children: spans),
-            maxLines: 1,
-            softWrap: false,
-            textDirection: TextDirection.rtl,
-          );
-        }
+      if (word.isEnd) {
+        final vNum = int.tryParse(word.verseKey.split(':').last) ?? 0;
+        final rosetteSize = isOpeningPage
+            ? (fontSize * 0.84).clamp(20.0, 32.0)
+            : (fontSize * 0.80).clamp(17.0, 26.0);
+        glyph = MushafVerseRosetteMarker(
+          digitText: _toArabicDigits(vNum),
+          size: rosetteSize,
+          isDarkPage: isDarkPage,
+        );
+      } else if (!layout.usesQcfFont) {
+        final rawTajweed = word.tajweedText ?? '';
+        final spans = TajweedTextParser.buildSpans(
+          rawTajweed,
+          baseStyle: _glyphStyle(fontSize, color: textColor),
+          isNightMode: isDarkPage,
+        );
+        glyph = Text.rich(
+          TextSpan(children: spans),
+          maxLines: 1,
+          softWrap: false,
+          textDirection: TextDirection.rtl,
+        );
       } else {
         glyph = Text(
           word.codeV2,
@@ -869,162 +872,5 @@ class _RenderJustifiedArabicLine extends RenderBox
     }
     final local = Offset(position.dx / _scale, (position.dy - _offsetY) / _scale);
     return defaultHitTestChildren(result, position: local);
-  }
-}
-
-class _InlineMushafSurahBanner extends StatelessWidget {
-  final int chapterId;
-  final int versesCount;
-  final String surahName;
-  final double height;
-  final QuranThemePalette palette;
-  final Color textColor;
-  final bool isDarkPage;
-
-  const _InlineMushafSurahBanner({
-    required this.chapterId,
-    required this.versesCount,
-    required this.surahName,
-    required this.height,
-    required this.palette,
-    required this.textColor,
-    required this.isDarkPage,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final pageGold = isDarkPage ? palette.deepGold : const Color(0xFF7A5826);
-    final borderColor = pageGold.withValues(alpha: isDarkPage ? 0.72 : 0.78);
-    return Container(
-      width: double.infinity,
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-            palette.accentGold.withValues(alpha: isDarkPage ? 0.24 : 0.28),
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-          width: 1.0,
-        ),
-      ),
-      child: Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          _BannerMetaBadge(
-            label: 'ترتيبها',
-            value: '$chapterId',
-            accentColor: pageGold,
-            textColor: textColor,
-            borderColor: borderColor,
-            isDarkPage: isDarkPage,
-          ),
-          const SizedBox(width: 6),
-          Icon(
-            Icons.auto_awesome,
-            size: 12,
-            color: pageGold.withValues(alpha: 0.88),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'سُورَةُ $surahName',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.thuluth(
-                    fontSize: 21,
-                    color: textColor,
-                  ).copyWith(height: 1.15),
-                ),
-              ),
-            ),
-          ),
-          Icon(
-            Icons.auto_awesome,
-            size: 12,
-            color: pageGold.withValues(alpha: 0.88),
-          ),
-          const SizedBox(width: 6),
-          _BannerMetaBadge(
-            label: 'آياتها',
-            value: '$versesCount',
-            accentColor: pageGold,
-            textColor: textColor,
-            borderColor: borderColor,
-            isDarkPage: isDarkPage,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BannerMetaBadge extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color accentColor;
-  final Color textColor;
-  final Color borderColor;
-  final bool isDarkPage;
-
-  const _BannerMetaBadge({
-    required this.label,
-    required this.value,
-    required this.accentColor,
-    required this.textColor,
-    required this.borderColor,
-    required this.isDarkPage,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 46),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: isDarkPage
-            ? Colors.black.withValues(alpha: 0.22)
-            : Colors.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.55),
-          width: 0.7,
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          textDirection: TextDirection.rtl,
-          children: [
-            Text(
-              label,
-              style: AppTypography.uiBody(
-                fontSize: 8.5,
-                fontWeight: FontWeight.w600,
-                color: accentColor,
-              ).copyWith(height: 1.05),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              value,
-              textDirection: TextDirection.ltr,
-              style: AppTypography.uiBody(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: textColor,
-              ).copyWith(height: 1.05),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

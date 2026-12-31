@@ -14,6 +14,7 @@ import '../../../../shared/share_card_sheet.dart';
 import '../../../hifz/data/quran_hafs_metadata.dart';
 import '../../../hifz/presentation/providers/hifz_providers.dart';
 import '../../../quran_audio/presentation/recitation_panel_sheet.dart';
+import '../../../quran_audio/presentation/widgets/global_sticky_audio_player.dart';
 import '../../../quran_audio/services/quran_audio_service.dart';
 import '../../../quran_bookmarks/domain/mushaf_ribbon_bookmark.dart';
 import '../../../quran_bookmarks/presentation/bookmarks_screen.dart';
@@ -21,6 +22,7 @@ import '../../../quran_bookmarks/presentation/providers/mushaf_ribbon_bookmarks_
 import '../../../quran_bookmarks/presentation/widgets/mushaf_ribbons_sheet.dart';
 import '../../../quran_tafsir/presentation/tafsir_sheet.dart';
 import '../../data/medina_pages.dart';
+import '../../data/services/warsh_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
 import '../providers/quran_providers.dart';
 import '../widgets/mushaf_page_card.dart';
@@ -30,6 +32,7 @@ import '../widgets/quran_translations_sheet.dart';
 import '../widgets/quran_verse_card.dart';
 import '../widgets/quran_theme_palette.dart';
 import '../widgets/quran_wird_sheet.dart';
+import '../widgets/warsh_mushaf_page_view.dart';
 import 'quran_settings_sheet.dart';
 
 /// Lecteur Mushaf plein écran inspiré des captures de référence (*مصحف التجويد*) :
@@ -85,6 +88,8 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
   final Set<String> _revealedHifzVerses = {};
   final Set<String> _revealedHifzWordKeys = {};
   bool _hifzWordByWord = false;
+  static const String _kHifzFlagHintDismissed = 'hifz_flag_hint_dismissed';
+  bool _hifzHintDismissed = true;
   final Map<String, List<({String arabic, String trans})>> _frWbw = {};
   final Map<String, List<({String arabic, String trans})>> _enWbw = {};
   bool _loadingFrTr = false;
@@ -104,19 +109,37 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
   @override
   void initState() {
     super.initState();
+    GlobalStickyAudioPlayer.enterReader();
     _mushafPageController = PageController();
-    _currentGlobalPageNum = QuranHafsMetadata.surahById(widget.chapter.id)
-        .startPage
-        .clamp(1, 604);
+    final isWarshInit = ref.read(quranReadingSettingsProvider).isWarsh;
+    final initialStart = (isWarshInit && WarshPageService.instance.isInitialized)
+        ? WarshPageService.instance.startPageForSurah(widget.chapter.id)
+        : QuranHafsMetadata.surahById(widget.chapter.id).startPage;
+    _currentGlobalPageNum = initialStart.clamp(1, 604);
     _chapterCache[widget.chapter.id] = widget.chapter;
     _globalMushafController =
         PageController(initialPage: _currentGlobalPageNum - 1);
     _scrollController.addListener(_onScroll);
     Future.microtask(() {
       _loadBookmarks();
+      _loadHifzHintPreference();
       _loadInitialVerses();
       _preloadGlobalNeighbors(_currentGlobalPageNum);
     });
+  }
+
+  Future<void> _loadHifzHintPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _hifzHintDismissed = prefs.getBool(_kHifzFlagHintDismissed) ?? false;
+    });
+  }
+
+  Future<void> _dismissHifzHint() async {
+    setState(() => _hifzHintDismissed = true);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kHifzFlagHintDismissed, true);
   }
 
   Future<void> _openJumpToPageSheet(QuranThemePalette palette, int currentPage) async {
@@ -128,7 +151,10 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          final startRef = MedinaPages.startOf(pickedPage);
+          final startRef = ref.read(quranReadingSettingsProvider).isWarsh &&
+                  WarshPageService.instance.isInitialized
+              ? WarshPageService.instance.startOfPage(pickedPage)
+              : MedinaPages.startOf(pickedPage);
           return Directionality(
             textDirection: TextDirection.rtl,
             child: Padding(
@@ -266,6 +292,20 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     );
     controller.dispose();
     if (targetPage != null && mounted) {
+      final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+      if (isWarsh && WarshPageService.instance.isInitialized) {
+        final wRef = WarshPageService.instance.startOfPage(targetPage);
+        if (ref.read(quranReadingSettingsProvider).mushafMode &&
+            _globalMushafController.positions.length == 1) {
+          setState(() => _currentGlobalPageNum = targetPage.clamp(1, 604));
+          _globalMushafController.jumpToPage(targetPage.clamp(1, 604) - 1);
+          return;
+        }
+        _navigateToTarget(
+          (chapterId: wRef.chapterId, verseKey: '${wRef.chapterId}:${wRef.verse}'),
+        );
+        return;
+      }
       final startRef = MedinaPages.startOf(targetPage);
       _navigateToTarget(
         (
@@ -422,6 +462,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
 
   @override
   void dispose() {
+    GlobalStickyAudioPlayer.exitReader();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _mushafPageController.dispose();
@@ -462,6 +503,66 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
 
     try {
       final repo = ref.read(quranRepositoryProvider);
+      if (settings.isWarsh) {
+        await WarshPageService.instance.ensureInitialized();
+        final warshBatch = await WarshPageService.instance
+            .loadChapterVerses(widget.chapter.id);
+        if (!mounted) return;
+        final pages = <int, List<QuranVerse>>{};
+        for (final v in warshBatch) {
+          pages.putIfAbsent(v.pageNumber, () => []).add(v);
+        }
+        final sorted = pages.keys.toList()..sort();
+        for (final p in sorted) {
+          _globalPageCache[p] = MushafPageData(pageNumber: p, verses: pages[p]!);
+        }
+        final initialPage = widget.initialVerseKey != null
+            ? WarshPageService.instance.pageForVerse(widget.initialVerseKey!) ??
+                WarshPageService.instance.startPageForSurah(widget.chapter.id)
+            : (sorted.isNotEmpty
+                ? sorted.first
+                : WarshPageService.instance.startPageForSurah(widget.chapter.id));
+        final pageIdx = sorted.indexOf(initialPage);
+        setState(() {
+          _verses.addAll(warshBatch);
+          _hasMore = false;
+          _isLoading = false;
+          _currentGlobalPageNum = initialPage.clamp(1, 604);
+          _currentMushafPageIndex = pageIdx >= 0 ? pageIdx : 0;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (_globalMushafController.positions.length == 1) {
+            _globalMushafController.jumpToPage(_currentGlobalPageNum - 1);
+          }
+          if (_mushafPageController.hasClients && pageIdx > 0) {
+            final isLandscape =
+                MediaQuery.of(context).orientation == Orientation.landscape;
+            _mushafPageController.jumpToPage(isLandscape ? pageIdx ~/ 2 : pageIdx);
+          }
+        });
+        WarshPageService.instance.preloadNeighbors(_currentGlobalPageNum);
+        final initialVerseKey = widget.initialVerseKey ??
+            (warshBatch.isNotEmpty
+                ? warshBatch.first.verseKey
+                : '${widget.chapter.id}:1');
+        await repo.saveReadingProgress(
+          chapterId: widget.chapter.id,
+          verseKey: initialVerseKey,
+        );
+        await repo.recordWirdPageRead(
+          pageNumber: _currentGlobalPageNum,
+          verseKey: initialVerseKey,
+          defaultGoalPages: settings.dailyWirdGoalPages,
+          increment: true,
+        );
+        if (!mounted) return;
+        ref.invalidate(quranReadingProgressProvider);
+        ref.invalidate(quranTodayWirdProvider);
+        _ensureInlineLangData(settings);
+        return;
+      }
+
       final batch = await repo.getVersesByChapter(
         widget.chapter.id,
         translationResourceId: settings.selectedTranslationId,
@@ -571,6 +672,18 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
         }
       }
       _preloadGlobalNeighbors(initialGlobalPage);
+      final initialVerseKey = widget.initialVerseKey ??
+          (pages.isNotEmpty && pages.first.verses.isNotEmpty
+              ? pages.first.verses.first.verseKey
+              : '${widget.chapter.id}:1');
+      await repo.recordWirdPageRead(
+        pageNumber: initialGlobalPage,
+        verseKey: initialVerseKey,
+        defaultGoalPages: settings.dailyWirdGoalPages,
+        increment: true,
+      );
+      if (!mounted) return;
+      ref.invalidate(quranTodayWirdProvider);
 
       _ensureInlineLangData(settings);
     } catch (_) {
@@ -1414,31 +1527,106 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
         palette: palette,
         apiClient: apiClient,
         arabicFontSize: arabicFontSize,
+        isWarsh: ref.read(quranReadingSettingsProvider).isWarsh,
       ),
     );
   }
 
-  Future<void> _openRecitationPanel({int startVerse = 1}) async {
-    final pages = _groupVersesByMushafPage();
-    final safeIdx =
-        pages.isEmpty ? 0 : _currentMushafPageIndex.clamp(0, pages.length - 1);
-    final currentPage = pages.isEmpty ? null : pages[safeIdx];
-    final currentJuz = currentPage?.verses.firstOrNull?.juzNumber;
-    final lastOnPage = currentPage?.verses.lastOrNull?.verseNumber;
-    final lastInJuz = currentJuz == null
-        ? null
-        : _verses
-            .where((v) => v.juzNumber == currentJuz)
-            .map((v) => v.verseNumber)
-            .fold<int?>(null, (acc, n) => acc == null || n > acc ? n : acc);
+  Future<void> _openRecitationPanel({
+    int startVerse = 1,
+    QuranChapter? chapterOverride,
+  }) async {
+    final settings = ref.read(quranReadingSettingsProvider);
+    final isLandscapeNow =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    final useGlobalPages = settings.mushafMode && !isLandscapeNow;
+
+    final MushafPageData? currentPage;
+    final QuranChapter activeChapter;
+    int? lastInJuz;
+
+    if (settings.isWarsh && WarshPageService.instance.isInitialized) {
+      currentPage = useGlobalPages
+          ? _globalPageCache[_currentGlobalPageNum]
+          : (_groupVersesByMushafPage().isEmpty
+              ? null
+              : _groupVersesByMushafPage()[
+                  _currentMushafPageIndex.clamp(
+                    0,
+                    _groupVersesByMushafPage().length - 1,
+                  )]);
+      final chId = chapterOverride?.id ??
+          (currentPage != null && currentPage.verses.isNotEmpty
+              ? currentPage.verses.first.chapterId
+              : WarshPageService.instance
+                  .startOfPage(_currentGlobalPageNum)
+                  .chapterId);
+      activeChapter = WarshPageService.instance.chapterEntity(chId);
+    } else if (chapterOverride != null) {
+      activeChapter = chapterOverride;
+      currentPage = useGlobalPages
+          ? _globalPageCache[_currentGlobalPageNum]
+          : null;
+    } else if (useGlobalPages) {
+      currentPage = _globalPageCache[_currentGlobalPageNum];
+      if (currentPage != null && currentPage.verses.isNotEmpty) {
+        activeChapter =
+            _chapterForGlobalPage(_currentGlobalPageNum, currentPage);
+      } else {
+        final target = MedinaPages.startOf(_currentGlobalPageNum);
+        final meta = QuranHafsMetadata.surahById(target.chapterId);
+        activeChapter = _chapterCache[target.chapterId] ??
+            QuranChapter(
+              id: meta.id,
+              nameArabic: meta.nameAr,
+              nameSimple: meta.nameAr,
+              nameComplex: meta.nameAr,
+              revelationPlace: meta.isMeccan ? 'makkah' : 'madinah',
+              revelationOrder: meta.id,
+              versesCount: meta.versesCount,
+              chapterOrder: meta.id,
+              bismillahPre: meta.id != 1 && meta.id != 9,
+            );
+      }
+      final currentJuz = currentPage?.verses.firstOrNull?.juzNumber;
+      if (currentJuz != null) {
+        final matchingVerses = _globalPageCache.values
+            .expand((p) => p.verses)
+            .where((v) =>
+                v.chapterId == activeChapter.id && v.juzNumber == currentJuz)
+            .map((v) => v.verseNumber);
+        if (matchingVerses.isNotEmpty) {
+          lastInJuz = matchingVerses.reduce((a, b) => a > b ? a : b);
+        }
+      }
+    } else {
+      final pages = _groupVersesByMushafPage();
+      final safeIdx =
+          pages.isEmpty ? 0 : _currentMushafPageIndex.clamp(0, pages.length - 1);
+      currentPage = pages.isEmpty ? null : pages[safeIdx];
+      activeChapter = widget.chapter;
+      final currentJuz = currentPage?.verses.firstOrNull?.juzNumber;
+      lastInJuz = currentJuz == null
+          ? null
+          : _verses
+              .where((v) => v.juzNumber == currentJuz)
+              .map((v) => v.verseNumber)
+              .fold<int?>(null, (acc, n) => acc == null || n > acc ? n : acc);
+    }
+
+    final lastOnPage = currentPage?.verses
+        .where((v) => v.chapterId == activeChapter.id)
+        .lastOrNull
+        ?.verseNumber;
+    final clampedStart = startVerse.clamp(1, activeChapter.versesCount);
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => RecitationPanelSheet(
-        chapter: widget.chapter,
-        initialStartVerse: startVerse,
+        chapter: activeChapter,
+        initialStartVerse: clampedStart,
         lastVerseOnCurrentPage: lastOnPage,
         lastVerseInCurrentJuz: lastInJuz,
       ),
@@ -1489,8 +1677,13 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
   Future<void> _navigateToTarget(
     ({int chapterId, String? verseKey}) target,
   ) async {
-    final chapter =
+    final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+    var chapter =
         await ref.read(quranRepositoryProvider).getChapterById(target.chapterId);
+    if (chapter == null && isWarsh) {
+      await WarshPageService.instance.ensureInitialized();
+      chapter = WarshPageService.instance.chapterEntity(target.chapterId);
+    }
     if (chapter == null || !mounted) return;
     Navigator.pushReplacement(
       context,
@@ -1509,7 +1702,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
 
     QuranVerse resolvedVerse = verse;
     final settings = ref.read(quranReadingSettingsProvider);
-    if (resolvedVerse.words.isEmpty) {
+    if (!settings.isWarsh && resolvedVerse.words.isEmpty) {
       final detailed = await ref.read(quranRepositoryProvider).getVerseByKey(
             verse.verseKey,
             translationResourceId: settings.selectedTranslationId,
@@ -1618,13 +1811,22 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                               ),
                             ),
                             child: Text(
-                              '${resolvedVerse.textUthmani} ﴿${_toArabicIndic(resolvedVerse.verseNumber)}﴾',
+                              settings.isWarsh
+                                  ? '${resolvedVerse.textUthmani} ﴿${_toArabicIndic(resolvedVerse.verseNumber)}﴾'
+                                  : '${resolvedVerse.textUthmani} ﴿${_toArabicIndic(resolvedVerse.verseNumber)}﴾',
                               textAlign: TextAlign.center,
                               textDirection: TextDirection.rtl,
-                              style: AppTypography.scheherazade(
-                                fontSize: settings.arabicFontSize,
-                                color: palette.textPrimary,
-                              ).copyWith(height: 1.85),
+                              style: (settings.isWarsh
+                                      ? TextStyle(
+                                          fontFamily: WarshPageService.fontFamily,
+                                          fontSize: settings.arabicFontSize,
+                                          color: palette.textPrimary,
+                                        )
+                                      : AppTypography.scheherazade(
+                                          fontSize: settings.arabicFontSize,
+                                          color: palette.textPrimary,
+                                        ))
+                                  .copyWith(height: 1.85),
                             ),
                           ),
                         ),
@@ -1741,6 +1943,12 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
   Widget build(BuildContext context) {
     ref.listen<QuranReadingSettings>(quranReadingSettingsProvider,
         (prev, next) {
+      if (prev != null && prev.riwaya != next.riwaya) {
+        _globalPageCache.clear();
+        _missingGlobalPages.clear();
+        _loadInitialVerses();
+        return;
+      }
       if (prev?.translationLang != next.translationLang ||
           prev?.wbwLang != next.wbwLang ||
           prev?.showWordByWord != next.showWordByWord) {
@@ -1817,6 +2025,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                             ? 'assets/images/background_night.jpg'
                             : 'assets/images/background_v3.png',
                         fit: BoxFit.cover,
+                        gaplessPlayback: true,
                       )
                     : ColoredBox(
                         color: palette.mushafPageBackground(pageTheme),
@@ -1892,6 +2101,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
               pageData: currentPage,
               palette: palette,
               isBookmarked: isPageBookmarked,
+              isWarsh: settings.isWarsh,
               ribbonsOnPage: ribbonsOnPage,
               onBack: () => Navigator.pop(context),
               onPageTap: currentPage == null
@@ -1954,33 +2164,6 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
               ],
             ),
           ),
-          // Boutons de navigation page par page du المصحف (1..604)
-          if (settings.mushafMode &&
-              !settings.immersiveMode &&
-              pages.isNotEmpty)
-            Builder(
-              builder: (_) {
-                final currentPageNum = currentPage?.pageNumber ?? 1;
-                final hasPrevMushafPage = currentPageNum > 1;
-                final hasNextMushafPage = currentPageNum < 604;
-
-                return MushafPageNavBar(
-                  palette: palette,
-                  currentIndex: safeIndex,
-                  totalPages: pages.length,
-                  currentPageNumber: currentPage?.pageNumber,
-                  verticalScroll: settings.verticalScroll,
-                  previousLabel: 'الصفحة السابقة',
-                  nextLabel: 'الصفحة التالية',
-                  onPrevious: hasPrevMushafPage
-                      ? () => _openKhatmaPage(currentPageNum - 1, pages)
-                      : null,
-                  onNext: hasNextMushafPage
-                      ? () => _openKhatmaPage(currentPageNum + 1, pages)
-                      : null,
-                );
-              },
-            ),
           // Mini barre audio (reste visible en pause, entre répétitions et après fin jusqu'à إيقاف)
           if (audioState != null &&
               (audioState.verseKey != null ||
@@ -1993,12 +2176,34 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
               state: audioState,
               palette: palette,
               service: ref.read(quranAudioServiceProvider),
-              onOpenSettings: () => _openRecitationPanel(
-                startVerse: audioState.verseKey != null
-                    ? QuranAudioService.verseNumberFromKey(audioState.verseKey!)
-                        .clamp(1, widget.chapter.versesCount)
-                    : (firstVerse?.verseNumber ?? 1),
-              ),
+              onOpenSettings: () {
+                QuranChapter? playingChapter;
+                final playingId = audioState.chapterId;
+                if (playingId != null) {
+                  final meta = QuranHafsMetadata.surahById(playingId);
+                  playingChapter = _chapterCache[playingId] ??
+                      QuranChapter(
+                        id: meta.id,
+                        nameArabic: meta.nameAr,
+                        nameSimple: meta.nameAr,
+                        nameComplex: meta.nameAr,
+                        revelationPlace: meta.isMeccan ? 'makkah' : 'madinah',
+                        revelationOrder: meta.id,
+                        versesCount: meta.versesCount,
+                        chapterOrder: meta.id,
+                        bismillahPre: meta.id != 1 && meta.id != 9,
+                      );
+                }
+                final maxVerses =
+                    playingChapter?.versesCount ?? widget.chapter.versesCount;
+                _openRecitationPanel(
+                  chapterOverride: playingChapter,
+                  startVerse: audioState.verseKey != null
+                      ? QuranAudioService.verseNumberFromKey(audioState.verseKey!)
+                          .clamp(1, maxVerses)
+                      : (firstVerse?.verseNumber ?? 1),
+                );
+              },
             ),
           // Barre inférieure fixe à 6 icônes (masquée en mode التركيز)
           if (!settings.immersiveMode)
@@ -2020,9 +2225,16 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
               onFocus: () => ref
                   .read(quranReadingSettingsProvider.notifier)
                   .toggleImmersiveMode(),
-              onRecitation: () => _openRecitationPanel(
-                startVerse: firstVerse?.verseNumber ?? 1,
-              ),
+              onRecitation: () {
+                final isGlobal = settings.mushafMode &&
+                    MediaQuery.of(context).orientation != Orientation.landscape;
+                final fallbackVerse = isGlobal
+                    ? MedinaPages.startOf(_currentGlobalPageNum).verse
+                    : 1;
+                _openRecitationPanel(
+                  startVerse: firstVerse?.verseNumber ?? fallbackVerse,
+                );
+              },
               onDisplay: _openSettingsSheet,
             ),
         ],
@@ -2039,6 +2251,23 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     }
     _loadingGlobalPages.add(pageNumber);
     try {
+      final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+      if (isWarsh) {
+        final verses = await WarshPageService.instance.loadPageVerses(pageNumber);
+        for (final v in verses) {
+          if (!_chapterCache.containsKey(v.chapterId)) {
+            _chapterCache[v.chapterId] =
+                WarshPageService.instance.chapterEntity(v.chapterId);
+          }
+        }
+        if (!mounted) return;
+        setState(() {
+          _missingGlobalPages.remove(pageNumber);
+          _globalPageCache[pageNumber] =
+              MushafPageData(pageNumber: pageNumber, verses: verses);
+        });
+        return;
+      }
       final local = ref.read(quranLocalDataSourceProvider);
       final verses = await local.getVersesByPage(pageNumber);
       final chIds = verses.map((v) => v.chapterId).toSet();
@@ -2103,7 +2332,9 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     final cached = _globalPageCache[pageNum];
     final firstVerse = cached?.verses.firstOrNull;
     final repo = ref.read(quranRepositoryProvider);
-    final refTarget = MedinaPages.startOf(pageNum);
+    final refTarget = settings.isWarsh && WarshPageService.instance.isInitialized
+        ? WarshPageService.instance.startOfPage(pageNum)
+        : MedinaPages.startOf(pageNum);
     final chapterId = firstVerse?.chapterId ?? refTarget.chapterId;
     final verseKey =
         firstVerse?.verseKey ?? '${refTarget.chapterId}:${refTarget.verse}';
@@ -2128,7 +2359,7 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: PageView.builder(
-        key: const PageStorageKey('mushaf_global_604_pages'),
+        key: ValueKey('mushaf_global_${widget.chapter.id}_${widget.initialVerseKey ?? ''}'),
         controller: _globalMushafController,
         scrollDirection:
             settings.verticalScroll ? Axis.vertical : Axis.horizontal,
@@ -2147,6 +2378,8 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
           final isOpeningFirstPage =
               pageNum == 1 || pageNum == 2;
           final showBismillah = isOpeningFirstPage && pageNum == 2;
+          final isFloralPage =
+              palette.effectivePageTheme(settings) == MushafPageTheme.floral;
 
           return AnimatedBuilder(
             animation: _globalMushafController,
@@ -2158,9 +2391,12 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                     (_currentGlobalPageNum - 1).toDouble();
                 dragFactor = (page - index).abs().clamp(0.0, 1.0);
               }
+              // لا نضع ظلاً أسود تحت خلفية الزهور الشفافة حتى لا تصبح الصفحة رمادية أثناء التقليب.
               return DecoratedBox(
                 decoration: BoxDecoration(
-                  boxShadow: dragFactor > 0.01 && !settings.verticalScroll
+                  boxShadow: !isFloralPage &&
+                          dragFactor > 0.01 &&
+                          !settings.verticalScroll
                       ? [
                           BoxShadow(
                             color: Colors.black.withValues(
@@ -2179,12 +2415,10 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isTablet = constraints.maxWidth > 540;
-                final horizontalPad = isTablet ? 18.0 : 3.0;
-                final verticalPad = isTablet ? 10.0 : 3.0;
-                final maxPageWidth = isTablet
-                    ? (constraints.maxWidth - horizontalPad * 2)
-                        .clamp(240.0, 560.0)
-                    : constraints.maxWidth;
+                final horizontalPad = isTablet ? 18.0 : 7.0;
+                final verticalPad = isTablet ? 10.0 : 5.0;
+                final maxPageWidth = (constraints.maxWidth - horizontalPad * 2)
+                    .clamp(240.0, isTablet ? 560.0 : double.infinity);
                 final maxPageHeight =
                     (constraints.maxHeight - verticalPad * 2)
                         .clamp(260.0, double.infinity);
@@ -2198,7 +2432,62 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
                     child: SizedBox(
                       width: maxPageWidth,
                       height: maxPageHeight,
-                      child: MushafPageCard(
+                      child: settings.isWarsh
+                          ? WarshMushafPageCard(
+                              pageNumber: pageNum,
+                              palette: palette,
+                              settings: settings,
+                              selectedVerseKey: _selectedVerseKey,
+                              activeAudioVerseKey:
+                                  settings.highlightPlayingVerse
+                                      ? audioState?.verseKey
+                                      : null,
+                              bookmarkedKeys: _bookmarkedKeys,
+                              onVerseTap: _openVerseOptionsSheet,
+                              hifzTestActive: settings.hifzMode,
+                              hifzWordByWord: _hifzWordByWord,
+                              revealedVerses: _revealedHifzVerses,
+                              revealedWordKeys: _revealedHifzWordKeys,
+                              flaggedVerses: ref.watch(hifzFlaggedVersesProvider),
+                              onRevealVerse: (verse) {
+                                setState(() {
+                                  if (!_revealedHifzVerses.add(verse.verseKey)) {
+                                    _revealedHifzVerses.remove(verse.verseKey);
+                                    _revealedHifzWordKeys.removeWhere(
+                                      (k) => k.startsWith('${verse.verseKey}#'),
+                                    );
+                                  }
+                                });
+                              },
+                              onRevealWord: (verse, word) {
+                                setState(() {
+                                  _revealedHifzWordKeys
+                                      .add('${verse.verseKey}#${word.position}');
+                                });
+                              },
+                              onToggleFlagVerse: (verse) async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                final wasFlagged = ref
+                                    .read(hifzFlaggedVersesProvider)
+                                    .contains(verse.verseKey);
+                                await ref
+                                    .read(hifzFlaggedVersesProvider.notifier)
+                                    .toggle(verse.verseKey);
+                                if (mounted) {
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      duration: const Duration(seconds: 2),
+                                      content: Text(
+                                        !wasFlagged
+                                            ? 'تم تعليم الآية ${verse.verseNumber} للمراجعة.'
+                                            : 'تمت إزالة علامة المراجعة من الآية ${verse.verseNumber}.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                            )
+                          : MushafPageCard(
                         chapter: pageChapter,
                         pageData: pageData,
                         apiClient: ref.read(quranApiClientProvider),
@@ -2299,9 +2588,17 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
       );
       return;
     }
-    final target = MedinaPages.startOf(safePage);
-    final chapter =
+    final target = ref.read(quranReadingSettingsProvider).isWarsh &&
+            WarshPageService.instance.isInitialized
+        ? WarshPageService.instance.startOfPage(safePage)
+        : MedinaPages.startOf(safePage);
+    final isWarsh = ref.read(quranReadingSettingsProvider).isWarsh;
+    var chapter =
         await ref.read(quranRepositoryProvider).getChapterById(target.chapterId);
+    if (chapter == null && isWarsh) {
+      await WarshPageService.instance.ensureInitialized();
+      chapter = WarshPageService.instance.chapterEntity(target.chapterId);
+    }
     if (!mounted) return;
     if (chapter != null) {
       Navigator.pushReplacement(
@@ -2531,133 +2828,219 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
           color: palette.goldBorder.withValues(alpha: 0.72),
         ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // وضع آية بآية / كلمة بكلمة مباشرةً داخل صفحة المصحف
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: palette.softSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _HifzModeMiniTab(
-                  palette: palette,
-                  label: 'آية بآية',
-                  selected: !_hifzWordByWord,
-                  onTap: () => setState(() => _hifzWordByWord = false),
+          Row(
+            children: [
+              // وضع آية بآية / كلمة بكلمة مباشرةً داخل صفحة المصحف
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: palette.softSurface,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                _HifzModeMiniTab(
-                  palette: palette,
-                  label: 'كلمة بكلمة',
-                  selected: _hifzWordByWord,
-                  onTap: () => setState(() => _hifzWordByWord = true),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          if (ref.watch(hifzFlaggedVersesProvider).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _openFlaggedVersesSheet(palette),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _HifzModeMiniTab(
+                      palette: palette,
+                      label: 'آية بآية',
+                      selected: !_hifzWordByWord,
+                      onTap: () => setState(() => _hifzWordByWord = false),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.flag_rounded,
-                        size: 12,
-                        color: Colors.redAccent,
+                    _HifzModeMiniTab(
+                      palette: palette,
+                      label: 'كلمة بكلمة',
+                      selected: _hifzWordByWord,
+                      onTap: () => setState(() => _hifzWordByWord = true),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              if (ref.watch(hifzFlaggedVersesProvider).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _openFlaggedVersesSheet(palette),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
                       ),
-                      const SizedBox(width: 2),
-                      Text(
-                        '${ref.watch(hifzFlaggedVersesProvider).length}',
-                        style: AppTypography.phonetic(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.redAccent,
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.redAccent.withValues(alpha: 0.6),
                         ),
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.flag_rounded,
+                            size: 12,
+                            color: Colors.redAccent,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${ref.watch(hifzFlaggedVersesProvider).length}',
+                            style: AppTypography.phonetic(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Tooltip(
+                  message: 'اضغطي مطوّلاً على أي آية لتعليم خطأ',
+                  child: IconButton(
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 30,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.flag_outlined,
+                      size: 17,
+                      color: Colors.redAccent.withValues(alpha: 0.7),
+                    ),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          const SnackBar(
+                            duration: Duration(seconds: 3),
+                            content: Text(
+                              'اضغطي مطوّلاً على أي آية لتعليم موضع الخطأ للمراجعة.',
+                            ),
+                          ),
+                        );
+                    },
                   ),
                 ),
+              Tooltip(
+                message: 'كشف الكل',
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.visibility_outlined,
+                    size: 18,
+                    color: palette.deepGold,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      for (final v in currentVerses) {
+                        _revealedHifzVerses.add(v.verseKey);
+                      }
+                    });
+                  },
+                ),
               ),
-            ),
-          Tooltip(
-            message: 'كشف الكل',
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.visibility_outlined,
-                size: 18,
-                color: palette.deepGold,
+              Tooltip(
+                message: 'إخفاء الكل',
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.visibility_off_outlined,
+                    size: 18,
+                    color: palette.deepGold,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      for (final v in currentVerses) {
+                        _revealedHifzVerses.remove(v.verseKey);
+                        _revealedHifzWordKeys.removeWhere(
+                          (k) => k.startsWith('${v.verseKey}#'),
+                        );
+                      }
+                    });
+                  },
+                ),
               ),
-              onPressed: () {
-                setState(() {
-                  for (final v in currentVerses) {
-                    _revealedHifzVerses.add(v.verseKey);
-                  }
-                });
-              },
-            ),
+              Tooltip(
+                message: 'إيقاف اختبار الحفظ',
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 17,
+                    color: palette.textSecondary,
+                  ),
+                  onPressed: () => ref
+                      .read(quranReadingSettingsProvider.notifier)
+                      .setHifzMode(false),
+                ),
+              ),
+            ],
           ),
-          Tooltip(
-            message: 'إخفاء الكل',
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.visibility_off_outlined,
-                size: 18,
-                color: palette.deepGold,
-              ),
-              onPressed: () {
-                setState(() {
-                  for (final v in currentVerses) {
-                    _revealedHifzVerses.remove(v.verseKey);
-                    _revealedHifzWordKeys.removeWhere(
-                      (k) => k.startsWith('${v.verseKey}#'),
-                    );
-                  }
-                });
-              },
+          if (!_hifzHintDismissed) ...[
+            const SizedBox(height: 4),
+            Divider(
+              height: 1,
+              color: palette.goldBorder.withValues(alpha: 0.28),
             ),
-          ),
-          Tooltip(
-            message: 'إيقاف اختبار الحفظ',
-            child: IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.close_rounded,
-                size: 17,
-                color: palette.textSecondary,
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 2, left: 2),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.touch_app_outlined,
+                    size: 13.5,
+                    color: palette.deepGold,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.flag_rounded,
+                    size: 11.5,
+                    color: Colors.redAccent.withValues(alpha: 0.78),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'اضغطي مطوّلاً على أي آية لتعليم موضع الخطأ للمراجعة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.uiBody(
+                        fontSize: 10.6,
+                        color: palette.textSecondary,
+                      ).copyWith(height: 1.25),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: _dismissHifzHint,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 13.5,
+                        color: palette.textSecondary.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              onPressed: () => ref
-                  .read(quranReadingSettingsProvider.notifier)
-                  .setHifzMode(false),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -2672,6 +3055,59 @@ class _QuranReaderScreenState extends ConsumerState<QuranReaderScreen> {
     required double maxWidth,
     required double maxHeight,
   }) {
+    if (settings.isWarsh) {
+      return WarshMushafPageCard(
+        pageNumber: page.pageNumber,
+        palette: palette,
+        settings: settings,
+        selectedVerseKey: _selectedVerseKey,
+        activeAudioVerseKey:
+            settings.highlightPlayingVerse ? audioState?.verseKey : null,
+        bookmarkedKeys: _bookmarkedKeys,
+        onVerseTap: _openVerseOptionsSheet,
+        hifzTestActive: settings.hifzMode,
+        hifzWordByWord: _hifzWordByWord,
+        revealedVerses: _revealedHifzVerses,
+        revealedWordKeys: _revealedHifzWordKeys,
+        flaggedVerses: ref.watch(hifzFlaggedVersesProvider),
+        onRevealVerse: (verse) {
+          setState(() {
+            if (!_revealedHifzVerses.add(verse.verseKey)) {
+              _revealedHifzVerses.remove(verse.verseKey);
+              _revealedHifzWordKeys.removeWhere(
+                (k) => k.startsWith('${verse.verseKey}#'),
+              );
+            }
+          });
+        },
+        onRevealWord: (verse, word) {
+          setState(() {
+            _revealedHifzWordKeys.add('${verse.verseKey}#${word.position}');
+          });
+        },
+        onToggleFlagVerse: (verse) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final wasFlagged =
+              ref.read(hifzFlaggedVersesProvider).contains(verse.verseKey);
+          await ref
+              .read(hifzFlaggedVersesProvider.notifier)
+              .toggle(verse.verseKey);
+          if (mounted) {
+            messenger.showSnackBar(
+              SnackBar(
+                duration: const Duration(seconds: 2),
+                content: Text(
+                  !wasFlagged
+                      ? 'تم تعليم الآية ${verse.verseNumber} للمراجعة.'
+                      : 'تمت إزالة علامة المراجعة من الآية ${verse.verseNumber}.',
+                ),
+              ),
+            );
+          }
+        },
+      );
+    }
+
     final showBismillah = isFirstPageOfSurah &&
         widget.chapter.bismillahPre &&
         widget.chapter.id != 1 &&
@@ -2857,6 +3293,7 @@ class _MushafTopHeader extends StatelessWidget {
   final MushafPageData? pageData;
   final QuranThemePalette palette;
   final bool isBookmarked;
+  final bool isWarsh;
   final List<MushafRibbonBookmark> ribbonsOnPage;
   final VoidCallback onBack;
   final VoidCallback? onPageTap;
@@ -2867,6 +3304,7 @@ class _MushafTopHeader extends StatelessWidget {
     required this.pageData,
     required this.palette,
     required this.isBookmarked,
+    this.isWarsh = false,
     this.ribbonsOnPage = const [],
     required this.onBack,
     this.onPageTap,
@@ -2884,32 +3322,39 @@ class _MushafTopHeader extends StatelessWidget {
     // إن لم تكن آيات الصفحة محمّلة بعد أو كانت قيد المزامنة، نحسب الجزء والحزب والربع
     // والسورة بدقّة من بيانات مصحف المدينة الرسمية حتى لا يظهر اسم سورة خاطئ أبداً.
     if (pageNum != null && pageNum >= 1 && pageNum <= 604 && (juz == 0 || hizb == 0)) {
-      final startRef = MedinaPages.startOf(pageNum);
-      final targetGlobal =
-          QuranHafsMetadata.surahById(startRef.chapterId).firstGlobalAyah +
-              startRef.verse -
-              1;
-      int latestIndex(List<AyahRef> starts) {
-        var idx = 0;
-        for (var i = 0; i < starts.length; i++) {
-          final r = starts[i];
-          final g =
-              QuranHafsMetadata.surahById(r.chapterId).firstGlobalAyah +
-                  r.verse -
-                  1;
-          if (g <= targetGlobal) {
-            idx = i;
-          } else {
-            break;
+      if (isWarsh) {
+        final wDiv = WarshPageService.divisionsForPage(pageNum);
+        if (juz == 0) juz = wDiv.juz;
+        if (hizb == 0) hizb = wDiv.hizb;
+        if (rubGlobal == 0) rubGlobal = wDiv.rubGlobal;
+      } else {
+        final startRef = MedinaPages.startOf(pageNum);
+        final targetGlobal =
+            QuranHafsMetadata.surahById(startRef.chapterId).firstGlobalAyah +
+                startRef.verse -
+                1;
+        int latestIndex(List<AyahRef> starts) {
+          var idx = 0;
+          for (var i = 0; i < starts.length; i++) {
+            final r = starts[i];
+            final g =
+                QuranHafsMetadata.surahById(r.chapterId).firstGlobalAyah +
+                    r.verse -
+                    1;
+            if (g <= targetGlobal) {
+              idx = i;
+            } else {
+              break;
+            }
           }
+          return idx;
         }
-        return idx;
-      }
 
-      if (juz == 0) juz = latestIndex(QuranHafsMetadata.juzStarts) + 1;
-      if (hizb == 0) hizb = latestIndex(QuranHafsMetadata.hizbStarts) + 1;
-      if (rubGlobal == 0) {
-        rubGlobal = latestIndex(QuranHafsMetadata.rubStarts) + 1;
+        if (juz == 0) juz = latestIndex(QuranHafsMetadata.juzStarts) + 1;
+        if (hizb == 0) hizb = latestIndex(QuranHafsMetadata.hizbStarts) + 1;
+        if (rubGlobal == 0) {
+          rubGlobal = latestIndex(QuranHafsMetadata.rubStarts) + 1;
+        }
       }
     }
     final rubInHizb = rubGlobal > 0 ? ((rubGlobal - 1) % 4) + 1 : 0;
@@ -2918,30 +3363,46 @@ class _MushafTopHeader extends StatelessWidget {
     // أو السورة الفعلية التي تحتوي على هذه الصفحة (مثلاً ص 7 = سورة البقرة وليس الفاتحة).
     String titleLabel = 'سورة ${chapter.nameArabic}';
     if (pageNum != null && pageNum >= 1 && pageNum <= 604) {
-      final startingSurahs =
-          QuranHafsMetadata.surahs.where((s) => s.startPage == pageNum).toList();
-      if (startingSurahs.length >= 2) {
-        titleLabel =
-            'سورة ${startingSurahs.first.nameAr} - ${startingSurahs.last.nameAr}';
-      } else if (startingSurahs.length == 1) {
-        titleLabel = 'سورة ${startingSurahs.first.nameAr}';
-      } else {
-        final verses = pageData?.verses;
-        if (verses != null && verses.isNotEmpty) {
+      if (isWarsh && WarshPageService.instance.isInitialized) {
+        final startingWarsh =
+            WarshPageService.instance.surahsStartingOnPage(pageNum);
+        if (startingWarsh.length >= 2) {
           titleLabel =
-              'سورة ${QuranHafsMetadata.surahById(verses.first.chapterId).nameAr}';
+              'سورة ${QuranHafsMetadata.surahById(startingWarsh.first.surah).nameAr} - ${QuranHafsMetadata.surahById(startingWarsh.last.surah).nameAr}';
+        } else if (startingWarsh.length == 1) {
+          titleLabel =
+              'سورة ${QuranHafsMetadata.surahById(startingWarsh.first.surah).nameAr}';
         } else {
-          final active = QuranHafsMetadata.surahs
-              .where((s) => s.startPage <= pageNum)
-              .lastOrNull;
-          if (active != null) titleLabel = 'سورة ${active.nameAr}';
+          final wRef = WarshPageService.instance.startOfPage(pageNum);
+          titleLabel =
+              'سورة ${QuranHafsMetadata.surahById(wRef.chapterId).nameAr}';
+        }
+      } else {
+        final startingSurahs =
+            QuranHafsMetadata.surahs.where((s) => s.startPage == pageNum).toList();
+        if (startingSurahs.length >= 2) {
+          titleLabel =
+              'سورة ${startingSurahs.first.nameAr} - ${startingSurahs.last.nameAr}';
+        } else if (startingSurahs.length == 1) {
+          titleLabel = 'سورة ${startingSurahs.first.nameAr}';
+        } else {
+          final verses = pageData?.verses;
+          if (verses != null && verses.isNotEmpty) {
+            titleLabel =
+                'سورة ${QuranHafsMetadata.surahById(verses.first.chapterId).nameAr}';
+          } else {
+            final active = QuranHafsMetadata.surahs
+                .where((s) => s.startPage <= pageNum)
+                .lastOrNull;
+            if (active != null) titleLabel = 'سورة ${active.nameAr}';
+          }
         }
       }
     }
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(6, 2, 6, 1),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      margin: const EdgeInsets.fromLTRB(8, 2, 8, 1),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: palette.barBackground,
         borderRadius: BorderRadius.circular(22),
@@ -2967,61 +3428,82 @@ class _MushafTopHeader extends StatelessWidget {
               children: [
                 Text(
                   titleLabel,
+                  maxLines: 1,
                   style: AppTypography.uiBody(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: palette.textPrimary,
-                  ),
+                  ).copyWith(height: 1.15),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (juz > 0)
+                if (juz > 0) ...[
+                  const SizedBox(height: 1),
                   Text(
                     'جزء $juz${hizb > 0 ? ' • حزب $hizb' : ''}${rubInHizb > 0 ? ' • ربع $rubInHizb' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.uiBody(
                       fontSize: 10,
                       color: palette.textSecondary,
-                    ),
+                    ).copyWith(height: 1.05),
                   ),
+                ],
               ],
             ),
           ),
           if (pageNum != null)
-            Material(
-              color: palette.roseWash,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: onPageTap,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
+            Builder(
+              builder: (_) {
+                final isRightPage = pageNum.isOdd;
+                return Material(
+                  color: palette.roseWash,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: palette.goldBorder),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'ص $pageNum',
-                        style: AppTypography.uiBody(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: palette.deepGold,
+                    onTap: onPageTap,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: palette.goldBorder.withValues(alpha: 0.85),
+                          width: 0.9,
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 13,
-                        color: palette.deepGold,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          _OpenBookSideIcon(
+                            isRightPage: isRightPage,
+                            activeColor: palette.deepGold,
+                            borderColor:
+                                palette.deepGold.withValues(alpha: 0.60),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'ص $pageNum',
+                            style: AppTypography.uiBody(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: palette.deepGold,
+                            ).copyWith(height: 1.05),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 14,
+                            color: palette.deepGold,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           IconButton(
             visualDensity: VisualDensity.compact,
@@ -3072,6 +3554,89 @@ class _MushafTopHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _OpenBookSideIcon extends StatelessWidget {
+  final bool isRightPage;
+  final Color activeColor;
+  final Color borderColor;
+
+  const _OpenBookSideIcon({
+    required this.isRightPage,
+    required this.activeColor,
+    required this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(16, 12),
+      painter: _OpenBookSidePainter(
+        isRightPage: isRightPage,
+        activeColor: activeColor,
+        borderColor: borderColor,
+      ),
+    );
+  }
+}
+
+class _OpenBookSidePainter extends CustomPainter {
+  final bool isRightPage;
+  final Color activeColor;
+  final Color borderColor;
+
+  const _OpenBookSidePainter({
+    required this.isRightPage,
+    required this.activeColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final midX = w / 2;
+
+    // Physical left page (even page numbers in an Arabic Mushaf)
+    final leftPath = Path()
+      ..moveTo(midX, 2.0)
+      ..quadraticBezierTo(w * 0.25, 0.2, 0.8, 1.4)
+      ..lineTo(0.8, h - 1.4)
+      ..quadraticBezierTo(w * 0.25, h - 2.6, midX, h - 0.8)
+      ..close();
+
+    // Physical right page (odd page numbers in an Arabic Mushaf)
+    final rightPath = Path()
+      ..moveTo(midX, 2.0)
+      ..quadraticBezierTo(w * 0.75, 0.2, w - 0.8, 1.4)
+      ..lineTo(w - 0.8, h - 1.4)
+      ..quadraticBezierTo(w * 0.75, h - 2.6, midX, h - 0.8)
+      ..close();
+
+    final fillPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = activeColor;
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.05
+      ..strokeJoin = StrokeJoin.round
+      ..color = borderColor;
+
+    if (isRightPage) {
+      canvas.drawPath(rightPath, fillPaint);
+    } else {
+      canvas.drawPath(leftPath, fillPaint);
+    }
+
+    canvas.drawPath(leftPath, strokePaint);
+    canvas.drawPath(rightPath, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OpenBookSidePainter oldDelegate) =>
+      oldDelegate.isRightPage != isRightPage ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.borderColor != borderColor;
 }
 
 class _HifzModeMiniTab extends StatelessWidget {

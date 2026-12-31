@@ -8,6 +8,7 @@ import '../../quran/domain/entities/quran_entities.dart';
 import '../../quran/presentation/providers/quran_providers.dart';
 import '../../quran/presentation/widgets/quran_theme_palette.dart';
 import '../data/quranenc_tafsir_service.dart';
+import '../data/tafsir_display_names.dart';
 
 /// شاشة `التفاسير والمكتبة` بأسلوب أنيق وناعم متناسق مع هوية التطبيق،
 /// مع إضافة **المختصر في التفسير بالفرنسية** (`QuranEnc`).
@@ -32,21 +33,7 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
     };
   }
 
-  String _langLabelAr(String? raw) {
-    final lang = (raw ?? '').toLowerCase();
-    if (lang.contains('english') || lang == 'en') return 'الإنجليزية';
-    if (lang.contains('french') || lang.contains('français') || lang == 'fr') {
-      return 'الفرنسية';
-    }
-    if (lang.contains('russian') || lang == 'ru') return 'الروسية';
-    if (lang.contains('arabic') || lang == 'ar') return 'العربية';
-    if (lang.contains('urdu') || lang == 'ur') return 'الأردية';
-    if (lang.contains('kurdish') || lang == 'ku') return 'الكردية';
-    if (lang.contains('bengali') || lang == 'bn') return 'البنغالية';
-    if (lang.contains('turkish') || lang == 'tr') return 'التركية';
-    if (lang.contains('indonesian') || lang == 'id') return 'الإندونيسية';
-    return raw ?? '';
-  }
+  String _langLabelAr(String? raw) => TafsirDisplayNames.languageAr(raw);
 
   Color _langTint(String? raw, bool isNight) {
     final lang = (raw ?? '').toLowerCase();
@@ -163,7 +150,7 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'التفسير المفعّل: ${current.name}',
+                                      'التفسير المفعّل: ${TafsirDisplayNames.bookName(current)}',
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.uiBody(
                                         fontSize: 13,
@@ -308,6 +295,8 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
         final isSelected = tf.resourceId == selectedId;
         final isFrench = tf.resourceId == QuranEncTafsirService.frenchMokhtasarId;
         final langAr = _langLabelAr(tf.languageName);
+        final bookAr = TafsirDisplayNames.bookName(tf);
+        final authorAr = TafsirDisplayNames.authorName(tf);
         final tint = _langTint(tf.languageName, isNight);
 
         return Material(
@@ -335,7 +324,7 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
                       ),
                     ),
                     content: Text(
-                      'تم اختيار التفسير: ${tf.name}',
+                      'تم اختيار التفسير: $bookAr',
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
                       style: AppTypography.uiBody(
@@ -403,7 +392,7 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              tf.name,
+                              bookAr,
                               style: AppTypography.uiBody(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -434,10 +423,9 @@ class _TafsirLibraryScreenState extends ConsumerState<TafsirLibraryScreen> {
                                     ).copyWith(height: 1.2),
                                   ),
                                 ),
-                                if (tf.authorName != null &&
-                                    tf.authorName!.isNotEmpty)
+                                if (authorAr != null && authorAr.isNotEmpty)
                                   Text(
-                                    tf.authorName!,
+                                    authorAr,
                                     style: AppTypography.uiBody(
                                       fontSize: 11.5,
                                       color: palette.textSecondary,

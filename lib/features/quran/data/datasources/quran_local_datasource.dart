@@ -827,7 +827,7 @@ class QuranLocalDataSource {
             dateKey: Value(key),
             pagesRead: const Value(0),
             goalPages: Value(existing?.goalPages ?? defaultGoalPages),
-            lastPageNumber: Value(existing?.lastPageNumber ?? 0),
+            lastPageNumber: const Value(0),
             lastVerseKey: Value(existing?.lastVerseKey),
             updatedAt: Value(DateTime.now()),
           ),

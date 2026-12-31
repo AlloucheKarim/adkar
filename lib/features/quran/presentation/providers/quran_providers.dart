@@ -149,6 +149,15 @@ class QuranReadingSettingsNotifier extends Notifier<QuranReadingSettings> {
   Future<void> setHifzMode(bool value) =>
       update(state.copyWith(hifzMode: value));
 
+  Future<void> setRiwaya(MushafRiwaya riwaya) =>
+      update(state.copyWith(riwaya: riwaya));
+
+  Future<void> setEdition({
+    required MushafRiwaya riwaya,
+    required bool showTajweed,
+  }) =>
+      update(state.copyWith(riwaya: riwaya, showTajweed: showTajweed));
+
   List<QuranKhatmaEntry> _normalizedKhatmas() {
     final map = <KhatmaType, QuranKhatmaEntry>{
       for (final t in KhatmaType.values) t: QuranKhatmaEntry(type: t),

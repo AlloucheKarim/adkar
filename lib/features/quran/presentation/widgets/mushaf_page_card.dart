@@ -7,6 +7,7 @@ import '../../../../core/storage/quran_preferences_store.dart';
 import '../../../hifz/data/quran_hafs_metadata.dart';
 import '../../data/services/qcf_page_service.dart';
 import '../../domain/entities/quran_entities.dart';
+import 'mushaf_surah_banner.dart';
 import 'qcf_mushaf_page_view.dart';
 import 'quran_theme_palette.dart';
 import 'tajweed_text_parser.dart';
@@ -83,6 +84,11 @@ class _MushafPageCardState extends State<MushafPageCard> {
   String? _qcfLoadKey;
   bool _qcfLoading = false;
 
+  bool get _currentIsDarkPage {
+    final pageTheme = widget.palette.effectivePageTheme(widget.settings);
+    return widget.palette.isDarkMushafPage(pageTheme);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -92,8 +98,11 @@ class _MushafPageCardState extends State<MushafPageCard> {
   @override
   void didUpdateWidget(covariant MushafPageCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldTheme = oldWidget.palette.effectivePageTheme(oldWidget.settings);
+    final oldIsDark = oldWidget.palette.isDarkMushafPage(oldTheme);
     if (oldWidget.pageData.pageNumber != widget.pageData.pageNumber ||
-        oldWidget.settings.showTajweed != widget.settings.showTajweed) {
+        oldWidget.settings.showTajweed != widget.settings.showTajweed ||
+        oldIsDark != _currentIsDarkPage) {
       _scheduleQcfLoad();
     }
   }
@@ -101,7 +110,9 @@ class _MushafPageCardState extends State<MushafPageCard> {
   void _scheduleQcfLoad() {
     final pageNumber = widget.pageData.pageNumber;
     final useTajweedFont = widget.settings.showTajweed;
-    final key = '$pageNumber|${useTajweedFont ? 'v4' : 'v2'}';
+    final isDark = _currentIsDarkPage;
+    final key =
+        '$pageNumber|${useTajweedFont ? 'v4' : 'v2'}|${useTajweedFont && isDark ? 'd' : 'l'}';
     if (_qcfLoadKey == key) return;
     _qcfLoadKey = key;
 
@@ -109,6 +120,7 @@ class _MushafPageCardState extends State<MushafPageCard> {
     final cached = QcfPageService.instance.getCachedPageSync(
       pageNumber: pageNumber,
       useTajweedFont: useTajweedFont,
+      isDark: isDark,
     );
     if (cached != null) {
       _qcfLayout = cached;
@@ -117,6 +129,7 @@ class _MushafPageCardState extends State<MushafPageCard> {
         apiClient: widget.apiClient,
         currentPage: pageNumber,
         useTajweedFont: useTajweedFont,
+        isDark: isDark,
       );
       return;
     }
@@ -133,6 +146,7 @@ class _MushafPageCardState extends State<MushafPageCard> {
       apiClient: widget.apiClient,
       pageNumber: pageNumber,
       useTajweedFont: useTajweedFont,
+      isDark: isDark,
     )
         .then((layout) {
       if (!mounted || _qcfLoadKey != key) return;
@@ -145,6 +159,7 @@ class _MushafPageCardState extends State<MushafPageCard> {
           apiClient: widget.apiClient,
           currentPage: pageNumber,
           useTajweedFont: useTajweedFont,
+          isDark: isDark,
         );
       } else {
         setState(() {
@@ -485,19 +500,19 @@ class _MushafPageCardState extends State<MushafPageCard> {
     final textAlign = _isOpeningPage ? TextAlign.center : TextAlign.justify;
     final isFullBleed = widget.availableWidth <= 540;
 
-    final outerInset = isFullBleed ? 2.5 : 6.0;
+    final outerInset = isFullBleed ? 4.5 : 6.0;
     final innerPadH = _isOpeningPage
-        ? (isFullBleed ? 14.0 : 22.0)
-        : (isFullBleed ? 7.0 : 16.0);
+        ? (isFullBleed ? 16.0 : 22.0)
+        : (isFullBleed ? 11.5 : 16.0);
     final innerPadTop = _isOpeningPage
-        ? (isFullBleed ? 12.0 : 16.0)
-        : (isFullBleed ? 5.0 : 10.0);
-    final innerPadBottom = isFullBleed ? 3.5 : 8.0;
+        ? (isFullBleed ? 14.0 : 16.0)
+        : (isFullBleed ? 8.5 : 11.0);
+    final innerPadBottom = isFullBleed ? 5.0 : 8.0;
 
     final headerHeightEstimate = widget.showHeaderAndBismillah
         ? (widget.showBismillah ? 104.0 : 60.0)
         : 0.0;
-    final footerHeightEstimate = isFullBleed ? 18.0 : 28.0;
+    final footerHeightEstimate = isFullBleed ? 22.0 : 28.0;
 
     final innerWidth = (widget.availableWidth - outerInset * 2 - innerPadH * 2)
         .clamp(160.0, double.infinity);
@@ -535,7 +550,8 @@ class _MushafPageCardState extends State<MushafPageCard> {
 
     final qcfReady = _qcfLayout != null &&
         _qcfLayout!.pageNumber == widget.pageData.pageNumber &&
-        _qcfLayout!.isTajweedFont == widget.settings.showTajweed;
+        _qcfLayout!.isTajweedFont == widget.settings.showTajweed &&
+        (!_qcfLayout!.isTajweedFont || _qcfLayout!.isDark == isDarkPage);
     // على الصفحات القياسية (3..604)، يتولّى عارض QCF رسم إطار كل سورة وبسملتها
     // في موضعهما الحقيقي داخل الصفحة (ضروري لصفحات جزء عمّ متعددة السور مثل ص 604).
     final useInlineQcfHeaders = qcfReady && !_isOpeningPage;
@@ -544,13 +560,15 @@ class _MushafPageCardState extends State<MushafPageCard> {
       decoration: BoxDecoration(
         color: pageBg,
         borderRadius: BorderRadius.circular(isFullBleed ? 12 : 10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDarkPage ? 0.35 : 0.08),
-            blurRadius: isFullBleed ? 10 : 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: pageTheme == MushafPageTheme.floral
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDarkPage ? 0.35 : 0.08),
+                  blurRadius: isFullBleed ? 10 : 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: CustomPaint(
         painter: _MushafFramePainter(
@@ -572,10 +590,9 @@ class _MushafPageCardState extends State<MushafPageCard> {
           child: Column(
             children: [
               if (widget.showHeaderAndBismillah && !useInlineQcfHeaders) ...[
-                _MushafSurahBanner(
-                  chapterId: widget.chapter.id,
+                MushafSurahBanner(
+                  surahNumber: widget.chapter.id,
                   versesCount: widget.chapter.versesCount,
-                  surahName: widget.chapter.nameArabic,
                   palette: widget.palette,
                   textColor: textColor,
                   isDarkPage: isDarkPage,
@@ -649,30 +666,30 @@ class _MushafPageCardState extends State<MushafPageCard> {
                                 ),
                               )),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Divider(
-                      color: pageGold.withValues(alpha: 0.40),
-                      thickness: 0.8,
-                      endIndent: 10,
+                      color: pageGold.withValues(alpha: 0.36),
+                      thickness: 0.75,
+                      endIndent: 12,
                     ),
                   ),
                   Text(
                     '﴿${_toArabicDigits(widget.pageData.pageNumber)}﴾',
                     style: AppTypography.scheherazade(
-                      fontSize: 13.5,
+                      fontSize: 14.5,
                       color: pageGold,
                       fontWeight: FontWeight.bold,
-                    ),
+                    ).copyWith(height: 1.1),
                   ),
                   Expanded(
                     child: Divider(
-                      color: pageGold.withValues(alpha: 0.40),
-                      thickness: 0.8,
-                      indent: 10,
+                      color: pageGold.withValues(alpha: 0.36),
+                      thickness: 0.75,
+                      indent: 12,
                     ),
                   ),
                 ],
@@ -680,121 +697,6 @@ class _MushafPageCardState extends State<MushafPageCard> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MushafSurahBanner extends StatelessWidget {
-  final int chapterId;
-  final int versesCount;
-  final String surahName;
-  final QuranThemePalette palette;
-  final Color textColor;
-  final bool isDarkPage;
-
-  const _MushafSurahBanner({
-    required this.chapterId,
-    required this.versesCount,
-    required this.surahName,
-    required this.palette,
-    required this.textColor,
-    required this.isDarkPage,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = palette.deepGold.withValues(alpha: isDarkPage ? 0.72 : 0.80);
-    Widget badge(String label, String value) => Container(
-          constraints: const BoxConstraints(minWidth: 46),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: isDarkPage
-                ? Colors.black.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: borderColor.withValues(alpha: 0.55),
-              width: 0.7,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            textDirection: TextDirection.rtl,
-            children: [
-              Text(
-                label,
-                style: AppTypography.uiBody(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w600,
-                  color: palette.deepGold,
-                ).copyWith(height: 1.05),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                value,
-                textDirection: TextDirection.ltr,
-                style: AppTypography.uiBody(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: textColor,
-                ).copyWith(height: 1.05),
-              ),
-            ],
-          ),
-        );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-            palette.accentGold.withValues(alpha: isDarkPage ? 0.24 : 0.28),
-            palette.blushRose.withValues(alpha: isDarkPage ? 0.24 : 0.34),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor,
-          width: 1.1,
-        ),
-      ),
-      child: Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          badge('ترتيبها', '$chapterId'),
-          const SizedBox(width: 6),
-          Icon(
-            Icons.auto_awesome,
-            size: 13,
-            color: palette.deepGold.withValues(alpha: 0.88),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'سُورَةُ $surahName',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.thuluth(
-                    fontSize: 22,
-                    color: textColor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Icon(
-            Icons.auto_awesome,
-            size: 13,
-            color: palette.deepGold.withValues(alpha: 0.88),
-          ),
-          const SizedBox(width: 6),
-          badge('آياتها', '$versesCount'),
-        ],
       ),
     );
   }
@@ -816,30 +718,30 @@ class _MushafFramePainter extends CustomPainter {
     final outerPaint = Paint()
       ..color = outerColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isOpeningPage ? 2.0 : 1.4;
+      ..strokeWidth = isOpeningPage ? 1.8 : 1.25;
     final innerPaint = Paint()
       ..color = innerColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
+      ..strokeWidth = 0.75;
 
     final outerRect = RRect.fromRectAndRadius(
       Offset.zero & size,
-      const Radius.circular(10),
+      const Radius.circular(11),
     );
-    canvas.drawRRect(outerRect.deflate(2.5), outerPaint);
+    canvas.drawRRect(outerRect.deflate(2.0), outerPaint);
 
-    final innerInset = isOpeningPage ? 7.0 : 4.5;
+    final innerInset = isOpeningPage ? 7.0 : 4.8;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Offset(innerInset, innerInset) &
             Size(size.width - innerInset * 2, size.height - innerInset * 2),
-        const Radius.circular(6),
+        const Radius.circular(7),
       ),
       innerPaint,
     );
 
     final dotPaint = Paint()..color = outerColor;
-    final cOffset = innerInset + 0.5;
+    final cOffset = innerInset + 0.4;
     final corners = [
       Offset(cOffset, cOffset),
       Offset(size.width - cOffset, cOffset),
@@ -848,10 +750,10 @@ class _MushafFramePainter extends CustomPainter {
     ];
     for (final c in corners) {
       final path = Path()
-        ..moveTo(c.dx, c.dy - 3.2)
-        ..lineTo(c.dx + 3.2, c.dy)
-        ..lineTo(c.dx, c.dy + 3.2)
-        ..lineTo(c.dx - 3.2, c.dy)
+        ..moveTo(c.dx, c.dy - 2.8)
+        ..lineTo(c.dx + 2.8, c.dy)
+        ..lineTo(c.dx, c.dy + 2.8)
+        ..lineTo(c.dx - 2.8, c.dy)
         ..close();
       canvas.drawPath(path, dotPaint);
     }
