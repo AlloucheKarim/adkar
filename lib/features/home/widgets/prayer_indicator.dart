@@ -52,10 +52,12 @@ class PrayerIndicator extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
                 Icon(
                   isNightMode
                       ? Icons.nights_stay_outlined
@@ -114,6 +116,7 @@ class PrayerIndicator extends StatelessWidget {
                   color: accentColor.withValues(alpha: 0.7),
                 ),
               ],
+            ),
             ),
           ),
         );
